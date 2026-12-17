@@ -1,0 +1,65 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  trilogy:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Trilogy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+      - name: Smoke test Win32 calls (read-only)
+        run: python -c "from trilogy.winapi import get_api; a = get_api(); print(a.memory_status(), a.fixed_drives(), a.recycle_bin_info(), a.is_admin(), a.memory_lists()); from trilogy import autostart; print(autostart.launch_command(), autostart.is_enabled())"
+      - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name Trilogy --icon assets\trilogy.ico --add-data "assets;assets" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Trilogy
+          path: Trilogy/dist/Trilogy.exe
+
+  trilogych:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: TrilogyCH
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+      - name: Smoke test drive and memory readers (read-only)
+        run: python -c "from trilogych import drives, ram, elevate; from trilogych.winstorage import WinReader; a = elevate.is_admin(); print('admin', a); [print(d.title, d.kind, d.problems) for d in drives.collect(WinReader(), a)]; r = ram.read_windows(); print(len(r.modules), 'modules', r.installed); from trilogych import temps; print(temps.read_ram_windows())"
+      - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --uac-admin --name TrilogyCH --icon assets\trilogych.ico --add-data "assets;assets" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrilogyCH
+          path: TrilogyCH/dist/TrilogyCH.exe
+
+  # Tags like v1.4.1 (or a release made on GitHub with such a tag) get both .exe files attached.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [trilogy, trilogych]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: exe
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            exe/Trilogy.exe
+            exe/TrilogyCH.exe

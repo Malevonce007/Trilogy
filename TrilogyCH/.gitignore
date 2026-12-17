@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Editor & system
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Log
+*.log
+
+# Background picture: other people's artwork stays out of the repo.
+# Put your own in assets/ (see README).
+assets/background.*
+assets/background-*
