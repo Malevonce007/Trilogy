@@ -375,16 +375,16 @@ def compress(ffmpeg: str, info: Info, megabytes: float, out: Path, passlog: Path
 
     video = ["-map", "0:v:0", "-c:v", "libx264", "-preset", speed, "-b:v", f"{b.video_kbps}k",
              "-maxrate", f"{int(b.video_kbps * 1.5)}k", "-bufsize", f"{b.video_kbps * 2}k",
-             "-pix_fmt", "yuv420p", "-passlogfile", str(passlog)]
+             "-pix_fmt", "yuv420p", "-passlogfile:v", str(passlog)]
     filters = _scale(b.max_height)
     if filters:
         video += ["-vf", ",".join(filters)]
     if b.max_fps and (info.fps or 0) > b.max_fps + 0.5:
         video += ["-fpsmax", str(b.max_fps)]
     null = "NUL" if _windows() else "/dev/null"
-    first = _base(ffmpeg) + src + video + ["-pass", "1", "-an", "-f", "null", null]
+    first = _base(ffmpeg) + src + video + ["-pass:v", "1", "-an", "-f", "null", null]
     audio = ["-map", "0:a:0", "-c:a", "aac", "-b:a", f"{b.audio_kbps}k"] if info.has_audio else ["-an"]
-    second = _base(ffmpeg) + src + video + ["-pass", "2"] + audio + ["-movflags", "+faststart", str(out)]
+    second = _base(ffmpeg) + src + video + ["-pass:v", "2"] + audio + ["-movflags", "+faststart", str(out)]
     shape = f"{b.max_height}p, " if b.max_height else ""
     cleanup = [passlog.with_name(passlog.name + s) for s in ("-0.log", "-0.log.mbtree", "-0.log.temp",
                                                              "-0.log.mbtree.temp")]

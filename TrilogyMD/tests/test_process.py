@@ -10,7 +10,8 @@ class RunnerTest(unittest.TestCase):
     def test_lines_and_exit_code(self):
         r = process.Runner()
         seen = []
-        rc, tail = r.run([sys.executable, "-c", "print('a'); print('b\\u00e9'); raise SystemExit(3)"], seen.append)
+        rc, tail = r.run([sys.executable, "-c", "print('a'); print('b\\u00e9'); raise SystemExit(3)"], seen.append,
+                      env={"PYTHONIOENCODING": "utf-8"})   # what jobs.py sets for yt-dlp
         self.assertEqual(rc, 3)
         self.assertEqual(seen, ["a", "bé"])
         self.assertEqual(tail, ["a", "bé"])
