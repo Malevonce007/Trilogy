@@ -32,6 +32,7 @@ Scan, untick what you want to keep, check **Details...** if you like, then **Cle
 - **System:** temp files (older than 24 h), Windows temp (admin), Recycle Bin, error reports, crash dumps, legacy internet cache, thumbnail cache, GPU shader caches, Windows Update downloads (admin), Delivery Optimization cache (admin)
 - **Browsers:** Chrome, Edge, Brave, Vivaldi, Opera, Firefox. Cache folders only; history, cookies, passwords and sessions are not touched
 - **Apps:** Steam web cache, Spotify cache, Discord cache
+- **Developer:** npm, Yarn, pip, NuGet HTTP, Go build, Gradle and Cargo download caches
 
 Only items found on the machine are listed. Browser and app caches are unticked by default; close the program first or most of its files will be skipped as in use.
 
@@ -54,6 +55,43 @@ How deletion is kept safe:
 - each deleted or skipped file is logged to `%LOCALAPPDATA%\Trilogy\logs`
 
 Deleted files do not go to the Recycle Bin.
+
+## Projects
+
+Finds big folders that programming tools rebuild by themselves, inside the folders listed under *Search in*
+(by default the usual code folders in the profile: `source`, `Projects`, `dev`, `code`, `repos`, `Documents`,
+`Desktop` and a few more that exist). **Scan**, untick what you want to keep, **Delete**.
+
+| Folder | Listed only when next to it there is |
+|---|---|
+| `node_modules`, `.next`, `.nuxt`, `.svelte-kit`, `.parcel-cache`, `.turbo` | `package.json` |
+| `.angular` | `angular.json` |
+| `target` | `Cargo.toml` (Rust) or `pom.xml` (Maven) |
+| `build`, `.gradle` | `build.gradle(.kts)` or `settings.gradle(.kts)` |
+| `bin`, `obj` | a `.csproj`, `.fsproj` or `.vbproj` |
+| `.dart_tool`, `build` | `pubspec.yaml` |
+| `.tox` | `pyproject.toml`, `setup.py`, `setup.cfg`, `requirements.txt` or `tox.ini` |
+| `__pycache__` | nothing, but it must hold only `.pyc` files |
+| `.pytest_cache`, `.mypy_cache`, `.ruff_cache` | nothing |
+| `.venv`, `venv` | `pyvenv.cfg` inside; never ticked by default |
+
+Junk found below a project folder (one with `package.json`, `Cargo.toml`, `.git` and so on) is listed under
+that project. *Last change* is the newest change to the project's own top-level files, so running
+`npm install` doesn't make an old project look new. Projects untouched for at least the number of days in
+*Tick projects not changed for* (30 by default) are ticked.
+
+How deletion is kept safe:
+
+- the search never goes into `.git`, `AppData`, system or program folders, links or junctions, and stops
+  8 levels below a chosen folder; a drive root, `C:\Users` or a system folder can't be chosen
+- right before deleting, each folder is checked again: still a plain folder, still inside the chosen folder,
+  not a protected folder, and the file next to it that proves what it is still there
+- links inside a folder (pnpm and npm workspaces use them) are removed as links; what they point to is
+  never touched
+- files in use are skipped, never forced; everything is logged
+
+Nothing on this tab runs automatically. The download caches of the tools themselves (npm, Yarn, pip, NuGet,
+Go, Gradle, Cargo) are in the *Developer* group of **Cleanup**, unticked by default and never automatic.
 
 ## Drives
 
@@ -181,6 +219,7 @@ trilogy/
   backend.py    real and demo backends
   memory.py     status and optimize pass
   cleanup.py    junk targets, scan, delete
+  projects.py   project junk folders (node_modules, build output), scan, delete
   boost.py      Boost tweaks with backup and undo, startup apps
   trim.py       Optimize-Volume wrapper
   winapi.py     ctypes bindings

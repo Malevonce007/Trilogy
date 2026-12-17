@@ -31,6 +31,10 @@ class Settings:
     last_auto_clean: float = 0.0   # unix time
     # boost: keys of the tweaks ticked last time (None = the defaults)
     boost_selected: list[str] | None = None
+    # projects tab: folders to search (None = the usual code folders) and
+    # how many days a project must be untouched before its junk is ticked
+    project_roots: list[str] | None = None
+    project_idle_days: int = 30
 
     @classmethod
     def load(cls, path: Path | None = None) -> "Settings":
@@ -62,6 +66,10 @@ class Settings:
         if s.boost_selected is not None and not (
                 isinstance(s.boost_selected, list) and all(isinstance(x, str) for x in s.boost_selected)):
             s.boost_selected = None
+        if s.project_roots is not None and not (
+                isinstance(s.project_roots, list) and all(isinstance(x, str) for x in s.project_roots)):
+            s.project_roots = None
+        s.project_idle_days = _clamp(s.project_idle_days, 0, 3650, d.project_idle_days)
         return s
 
     def save(self, path: Path | None = None) -> None:

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+- New Projects tab: finds big folders that programming tools make again by themselves, inside the folders you choose, and deletes the ones you tick
+  - node_modules, Next.js, Nuxt, SvelteKit, Parcel, Turborepo and Angular caches, Rust and Maven `target`, Gradle `build`, .NET `bin` and `obj`, Dart and Flutter build folders, `__pycache__`, pytest, mypy and Ruff caches, tox and Python virtual environments
+  - a folder is only listed when the file that proves what it is sits next to it (node_modules needs package.json, `target` needs Cargo.toml or pom.xml, and so on)
+  - shows when each project last changed; projects untouched for 30 days or more (you can change this) are ticked, virtual environments never are
+  - links inside a folder are removed as links, what they point to is never touched; every rule is checked again right before deleting
+- Cleanup: new Developer group with the npm, Yarn, pip, NuGet, Go, Gradle and Cargo download caches (never ticked by default, never cleaned automatically)
+
 ## 1.4.1
 - New logo: white geometric wings on a black background, used for the app, window, taskbar and tray icon
 - tools/make_icons.py also accepts a dark logo on a light background and turns it white

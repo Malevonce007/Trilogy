@@ -4,7 +4,7 @@ Two small apps for Windows 10 and 11 that help keep your laptop or PC running we
 
 | App | What it does |
 | --- | --- |
-| [**Trilogy**](Trilogy/README.md) | Frees up RAM, clears out junk files, runs TRIM on SSDs, and turns off the things that make Windows feel heavy. |
+| [**Trilogy**](Trilogy/README.md) | Frees up RAM, clears out junk files and leftover folders from coding projects, runs TRIM on SSDs, and turns off the things that make Windows feel heavy. |
 | [**TrilogyCH**](TrilogyCH/README.md) | Checks the health of your SSDs, hard disks and RAM, estimates how long your SSD should last, and shows drive temperatures. It only reads, it never changes anything. |
 
 ## Getting them

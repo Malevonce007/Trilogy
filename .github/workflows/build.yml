@@ -19,7 +19,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest -v
       - name: Smoke test Win32 calls (read-only)
-        run: python -c "from trilogy.winapi import get_api; a = get_api(); print(a.memory_status(), a.fixed_drives(), a.recycle_bin_info(), a.is_admin(), a.memory_lists()); from trilogy import autostart; print(autostart.launch_command(), autostart.is_enabled())"
+        run: python -c "from trilogy.winapi import get_api; a = get_api(); print(a.memory_status(), a.fixed_drives(), a.recycle_bin_info(), a.is_admin(), a.memory_lists()); from trilogy import autostart; print(autostart.launch_command(), autostart.is_enabled()); from trilogy import projects; print(projects.default_roots())"
       - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name Trilogy --icon assets\trilogy.ico --add-data "assets;assets" main.py
       - uses: actions/upload-artifact@v4
         with:
@@ -46,7 +46,7 @@ jobs:
           name: TrilogyCH
           path: TrilogyCH/dist/TrilogyCH.exe
 
-  # Tags like v1.4.1 (or a release made on GitHub with such a tag) get both .exe files attached.
+  # Tags like v1.5.0 (or a release made on GitHub with such a tag) get both .exe files attached.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [trilogy, trilogych]

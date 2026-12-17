@@ -1,8 +1,8 @@
 # Trilogy
 
-Trilogy is a small app for Windows 10 and 11 that helps your PC feel less cramped. It frees up RAM, clears out junk files, runs TRIM on SSDs, and turns off the things that make Windows feel heavy. It's light, and it can run quietly in the corner of the taskbar.
+Trilogy is a small app for Windows 10 and 11 that helps your PC feel less cramped. It frees up RAM, clears out junk files, removes big leftover folders from coding projects, runs TRIM on SSDs, and turns off the things that make Windows feel heavy. It's light, and it can run quietly in the corner of the taskbar.
 
-> To be upfront: Trilogy is covered by automated tests and a demo mode. A few parts haven't seen much use on real Windows machines yet: the tray icon, starting with Windows, automatic cleanup and Boost. If anything looks off, please open an issue.
+> To be upfront: Trilogy is covered by automated tests and a demo mode. A few parts haven't seen much use on real Windows machines yet: the tray icon, starting with Windows, automatic cleanup, Boost and the Projects tab. If anything looks off, please open an issue.
 
 ## Installing
 
@@ -45,9 +45,20 @@ Under **Automatic**, tick **Optimize when usage goes above** and fill in two num
 2. Untick anything you want to keep. Press **Details...** to see the list of files.
 3. Press **Clean**.
 
-Browser and app caches aren't ticked by default. If you want to clear them, close the browser or app first. Browser history, logins, passwords and cookies are never touched. Deleted files don't go to the Recycle Bin.
+Browser and app caches aren't ticked by default. If you write code, there's also a **Developer** group with the npm, Yarn, pip, NuGet, Go, Gradle and Cargo download caches. Those aren't ticked by default either, since your projects download them again when they need them. If you want to clear them, close the browser or app first. Browser history, logins, passwords and cookies are never touched. Deleted files don't go to the Recycle Bin.
 
 **Automatic cleanup** is on from the start, with nothing to tick. Every 6 hours Trilogy removes junk that's safe to delete: temporary files older than a day, error reports older than a week, and old internet cache. The Recycle Bin, your Downloads folder, browser caches and files that are in use are never touched. Items that are cleaned automatically are marked **auto** in the list. To turn it off, open the **Settings** tab and untick **Clean junk files automatically**.
+
+### Projects tab: clearing out leftovers from coding projects
+
+This tab is for people who write code. Folders like `node_modules`, build output and caches can take up a lot of space, especially in old projects you haven't opened in a while. Your tools can make all of them again by themselves, for example with `npm install` or `cargo build`.
+
+1. Under **Search in**, check the folders where you keep your projects. Trilogy fills in the usual ones, such as `source`, `Projects` or `Documents`. Press **Add folder...** to add one, or **Remove** to take one off the list.
+2. Press **Scan**. Trilogy shows each project, when it last changed, and which folders can go, with their sizes.
+3. Projects that haven't changed for 30 days or more are ticked. You can change the 30 in the **Tick projects not changed for** box. Untick anything you want to keep. Press **Open folder** to look inside first.
+4. Press **Delete**, then **Yes** in the confirmation box.
+
+Your code is never touched. A folder is only listed when Trilogy is sure it can be rebuilt: `node_modules` only when there's a `package.json` next to it, and `target` only when there's a `Cargo.toml` or `pom.xml`, for example. Python virtual environments (`.venv`) aren't ticked by default, because their packages have to be installed again. Deleted folders don't go to the Recycle Bin, and this tab never runs on its own.
 
 ### Drives tab: TRIM for SSDs
 

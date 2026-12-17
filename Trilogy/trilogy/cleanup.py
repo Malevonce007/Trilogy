@@ -229,6 +229,7 @@ def build_targets(env: Mapping[str, str] | None = None) -> list[Target]:
         t.append(Target("spotify", "Spotify cache", "Apps",
                         _existing([L / "Spotify" / "Storage", L / "Spotify" / "Data"]), default=False,
                         note="Downloaded songs are not stored here"))
+    t += developer_targets(env)
     if roaming:
         t.append(Target("discord", "Discord cache", "Apps",
                         _existing(Path(roaming, "discord", n) for n in ("Cache", "Code Cache", "GPUCache")),
@@ -236,6 +237,33 @@ def build_targets(env: Mapping[str, str] | None = None) -> list[Target]:
 
     # hide targets that don't exist on this machine (the recycle bin always does)
     return [x for x in t if x.kind == "recycle_bin" or _existing(x.roots)]
+
+
+DEV_NOTE = "Downloaded again when a project needs it"
+
+
+def developer_targets(env: Mapping[str, str]) -> list[Target]:
+    """Download caches of programming tools. Never automatic and never ticked
+    by default: they're safe to delete but the next build downloads again.
+    Folders inside projects (node_modules and the like) are on the Projects tab."""
+    local, home = env.get("LOCALAPPDATA"), env.get("USERPROFILE")
+    out: list[Target] = []
+
+    def add(key, name, *roots: Path | None):
+        found = _existing(p for p in roots if p is not None)
+        if found:
+            out.append(Target(key, name, "Developer", found, default=False, note=DEV_NOTE))
+
+    L = Path(local) if local else None
+    H = Path(home) if home else None
+    add("npm_cache", "npm cache", L and L / "npm-cache")
+    add("yarn_cache", "Yarn cache", L and L / "Yarn" / "Cache")
+    add("pip_cache", "pip cache", L and L / "pip" / "Cache")
+    add("nuget_cache", "NuGet HTTP cache", L and L / "NuGet" / "v3-cache")
+    add("go_cache", "Go build cache", L and L / "go-build")
+    add("gradle_caches", "Gradle caches", H and H / ".gradle" / "caches")
+    add("cargo_cache", "Cargo download cache", H and H / ".cargo" / "registry" / "cache")
+    return out
 
 
 # -- automatic cleanup -------------------------------------------------------------

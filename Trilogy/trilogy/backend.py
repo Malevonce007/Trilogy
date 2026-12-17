@@ -12,7 +12,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from trilogy import autostart, boost, cleanup, memory, trim
+from trilogy import autostart, boost, cleanup, memory, projects, trim
 from trilogy.util import IS_WINDOWS, data_dir
 
 
@@ -47,7 +47,23 @@ class _BoostMixin:
         boost.set_startup(self.sys, item, enabled)
 
 
-class WindowsBackend(_BoostMixin):
+class _ProjectsMixin:
+    """Projects tab."""
+
+    def project_default_roots(self) -> list[Path]:
+        return projects.default_roots()
+
+    def project_check_root(self, path) -> str | None:
+        return projects.check_root(path)
+
+    def project_scan(self, roots, progress=None) -> projects.ProjectScan:
+        return projects.scan(roots, progress=progress)
+
+    def project_clean(self, folders, progress=None) -> projects.ProjectReport:
+        return projects.clean(folders, progress=progress)
+
+
+class WindowsBackend(_BoostMixin, _ProjectsMixin):
     demo = False
     tray = True
 
@@ -150,7 +166,7 @@ class _FakeBin:
         return True
 
 
-class DemoBackend(_BoostMixin):
+class DemoBackend(_BoostMixin, _ProjectsMixin):
     demo = True
     admin = True
     tray = False
@@ -175,6 +191,33 @@ class DemoBackend(_BoostMixin):
 
     def relaunch_as_admin(self) -> bool:
         return False
+
+    def project_default_roots(self):
+        base = self.root / "projects"
+        days = 86400
+        now = time.time()
+        for name, marker, age, junk in (
+                ("shop-website", "package.json", 120, ("node_modules", ".next")),
+                ("old-game", "Cargo.toml", 300, ("target",)),
+                ("notes-app", "package.json", 2, ("node_modules",)),
+                ("scripts", "pyproject.toml", 45, ("__pycache__", ".venv"))):
+            proj = base / name
+            if proj.is_dir():
+                continue
+            for folder in junk:
+                d = proj / folder / ("lib" if folder in ("node_modules", "target", ".next") else "")
+                d.mkdir(parents=True, exist_ok=True)
+                if folder == ".venv":
+                    (proj / folder / "pyvenv.cfg").write_text("home = demo\n")
+                for i in range(random.randint(8, 25)):
+                    ext = ".pyc" if folder == "__pycache__" else ".bin"
+                    (d / f"f{i:03}{ext}").write_bytes(os.urandom(1024 * random.randint(20, 400)))
+            (proj / marker).write_text("{}\n")
+            (proj / "README.md").write_text("demo\n")
+            old = now - age * days
+            for child in proj.iterdir():
+                os.utime(child, (old, old))
+        return [base]
 
     def status(self):
         return memory.read_status(self.mem)

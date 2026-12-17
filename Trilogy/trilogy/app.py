@@ -12,7 +12,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from trilogy import APP_NAME, __version__, boost, log, theme
+from trilogy import APP_NAME, __version__, boost, log, projects, theme
 from trilogy.cleanup import ScanResult
 from trilogy.gcguard import MainThreadGC
 from trilogy.memory import (ADMIN_STEPS, AUTO_COOLDOWN_RANGE, AUTO_THRESHOLD_RANGE, STEP_LABELS,
@@ -36,6 +36,10 @@ AUTO_CLEAN_FIRST_DELAY_S = 10 * 60   # leave the PC alone right after it starts
 AUTO_CLEAN_TEXT = ("Every 6 hours Trilogy removes junk that is safe to delete: temporary files older than "
                    "a day, error reports older than a week and the old Internet Explorer cache. It never "
                    "touches the Recycle Bin, Downloads, browser or app caches, or files that are in use.")
+
+
+PROJECTS_TEXT = ("Folders that your tools make again by themselves, like node_modules, build output "
+                 "and caches. Your code is never touched.")
 
 
 class Gauge(tk.Canvas):
@@ -105,11 +109,13 @@ class App:
         tabs.pack(fill="both", expand=True)
         self.mem_tab = ttk.Frame(tabs, padding=(4, 14, 4, 4))
         self.clean_tab = ttk.Frame(tabs, padding=(4, 14, 4, 4))
+        self.proj_tab = ttk.Frame(tabs, padding=(4, 14, 4, 4))
         self.drive_tab = ttk.Frame(tabs, padding=(4, 14, 4, 4))
         self.boost_tab = ttk.Frame(tabs, padding=(4, 14, 4, 4))
         self.set_tab = ttk.Frame(tabs, padding=(4, 14, 4, 4))
         tabs.add(self.mem_tab, text="Memory")
         tabs.add(self.clean_tab, text="Cleanup")
+        tabs.add(self.proj_tab, text="Projects")
         tabs.add(self.drive_tab, text="Drives")
         tabs.add(self.boost_tab, text="Boost")
         tabs.add(self.set_tab, text="Settings")
@@ -117,6 +123,7 @@ class App:
 
         self._memory_tab()
         self._cleanup_tab()
+        self._projects_tab()
         self._drives_tab()
         self._boost_tab()
         self._start_tray()
@@ -606,6 +613,315 @@ class App:
         self.progress.config(value=0)
         self.run(lambda: self.be.clean(picked, progress), done, [self.scan_btn, self.details_btn, self.clean_btn])
 
+    # -- projects --------------------------------------------------------------------------
+
+    def _projects_tab(self):
+        f = self.proj_tab
+        self.proj_scan: projects.ProjectScan | None = None
+        self.proj_items: dict[str, object] = {}      # tree iid -> Project or JunkFolder
+        self.proj_checked: set[str] = set()          # iids of ticked junk folders
+
+        top = ttk.Frame(f)
+        top.pack(fill="x")
+        ttk.Label(top, text="Search in").pack(anchor="w")
+        row = ttk.Frame(top)
+        row.pack(fill="x", pady=(2, 0))
+        self.root_list = tk.Listbox(row, height=3, activestyle="none", relief="flat", bg=FIELD, fg=FG,
+                                    selectbackground=theme.SELECT, selectforeground=FG, borderwidth=0,
+                                    highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE,
+                                    font=(theme.FAMILY, 9))
+        self.root_list.pack(side="left", fill="x", expand=True)
+        btns = ttk.Frame(row)
+        btns.pack(side="right", padx=(6, 0))
+        self.root_add = ttk.Button(btns, text="Add folder...", command=self.add_project_root)
+        self.root_add.pack(fill="x")
+        self.root_del = ttk.Button(btns, text="Remove", command=self.remove_project_root)
+        self.root_del.pack(fill="x", pady=(4, 0))
+        self._fill_roots()
+
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=(8, 0))
+        ttk.Label(row, text="Tick projects not changed for").pack(side="left")
+        self.idle_var = tk.StringVar(value=str(self.cfg.project_idle_days))
+        sp = ttk.Spinbox(row, from_=0, to=3650, increment=7, width=5, textvariable=self.idle_var,
+                         command=self._idle_changed)
+        sp.pack(side="left", padx=6)
+        sp.bind("<Return>", lambda e: self._idle_changed())
+        sp.bind("<FocusOut>", lambda e: self._idle_changed())
+        ttk.Label(row, text="days or more").pack(side="left")
+
+        box = ttk.Frame(f)
+        box.pack(fill="both", expand=True, pady=(8, 0))
+        tv = ttk.Treeview(box, columns=("age", "size"), selectmode="browse", height=8)
+        tv.heading("#0", text="Project", anchor="w")
+        tv.heading("age", text="Last change", anchor="w")
+        tv.heading("size", text="Size", anchor="e")
+        tv.column("#0", width=int(280 * self.scale))
+        tv.column("age", width=int(120 * self.scale), stretch=False)
+        tv.column("size", width=int(80 * self.scale), anchor="e", stretch=False)
+        sb = ttk.Scrollbar(box, orient="vertical", command=tv.yview)
+        tv.configure(yscrollcommand=sb.set)
+        tv.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        tv.bind("<Button-1>", self._proj_click)
+        tv.bind("<space>", lambda e: self._proj_toggle(tv.focus()))
+        tv.bind("<<TreeviewSelect>>", self._proj_note)
+        self.proj_tv = tv
+
+        self.proj_note = _wrapping_label(f, PROJECTS_TEXT)
+        self.proj_note.pack(fill="x", pady=(6, 0))
+
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=(8, 0))
+        self.proj_scan_btn = ttk.Button(bar, text="Scan", command=self.scan_projects)
+        self.proj_open_btn = ttk.Button(bar, text="Open folder", command=self.open_project)
+        self.proj_clean_btn = ttk.Button(bar, text="Delete", style="Accent.TButton", command=self.clean_projects)
+        self.proj_scan_btn.pack(side="left")
+        self.proj_open_btn.pack(side="left", padx=6)
+        self.proj_clean_btn.pack(side="right")
+        self.proj_open_btn.state(["disabled"])
+        self.proj_clean_btn.state(["disabled"])
+        self.proj_progress = ttk.Progressbar(f, maximum=100)
+        self.proj_progress.pack(fill="x", pady=(8, 4))
+        self.proj_msg = ttk.Label(f, text="")
+        self.proj_msg.pack(fill="x")
+
+    def _project_roots(self) -> list[str]:
+        if self.cfg.project_roots is not None:
+            return list(self.cfg.project_roots)
+        try:
+            return [str(p) for p in self.be.project_default_roots()]
+        except OSError:
+            return []
+
+    def _fill_roots(self):
+        self.root_list.delete(0, "end")
+        for r in self._project_roots():
+            self.root_list.insert("end", r)
+
+    def add_project_root(self):
+        path = filedialog.askdirectory(parent=self.root, title="Folder with your projects", mustexist=True)
+        if not path:
+            return
+        path = os.path.normpath(path)
+        why = self.be.project_check_root(path)
+        if why:
+            messagebox.showinfo(APP_NAME, why)
+            return
+        roots = self._project_roots()
+        if os.path.normcase(path) not in {os.path.normcase(r) for r in roots}:
+            roots.append(path)
+        self.cfg.project_roots = roots
+        self._save()
+        self._fill_roots()
+
+    def remove_project_root(self):
+        sel = self.root_list.curselection()
+        if not sel:
+            self.proj_msg.config(text="Pick a folder in the list first.")
+            return
+        roots = self._project_roots()
+        del roots[sel[0]]
+        self.cfg.project_roots = roots
+        self._save()
+        self._fill_roots()
+
+    def _idle_days(self) -> int:
+        try:
+            return min(max(int(self.idle_var.get()), 0), 3650)
+        except ValueError:
+            return self.cfg.project_idle_days
+
+    def _idle_changed(self):
+        days = self._idle_days()
+        self.idle_var.set(str(days))
+        if days == self.cfg.project_idle_days:
+            return
+        self.cfg.project_idle_days = days
+        self._save()
+        if self.proj_scan:
+            self._pick_defaults()
+            self._paint_projects()
+
+    def _pick_defaults(self):
+        picked = projects.default_pick(self.proj_scan, self.cfg.project_idle_days)
+        self.proj_checked = {iid for iid, item in self.proj_items.items()
+                             if isinstance(item, projects.JunkFolder) and str(item.path) in picked}
+
+    def _junk_label(self, j) -> str:
+        return f"{j.path.name}  ·  {j.kind.name}"
+
+    def _project_label(self, p) -> str:
+        try:
+            rel = p.path.relative_to(p.root)
+            name = str(Path(p.root.name) / rel) if str(rel) != "." else p.root.name
+        except ValueError:
+            name = p.path.name
+        return name
+
+    def _paint_projects(self):
+        tv = self.proj_tv
+        for pid in tv.get_children(""):
+            kids = tv.get_children(pid)
+            for k in kids:
+                mark = CHECKED if k in self.proj_checked else UNCHECKED
+                tv.item(k, text=f"{mark}  {self._junk_label(self.proj_items[k])}")
+            n = sum(k in self.proj_checked for k in kids)
+            mark = CHECKED if kids and n == len(kids) else UNCHECKED
+            tv.item(pid, text=f"{mark}  {self._project_label(self.proj_items[pid])}"
+                    + (f"  ({n}/{len(kids)})" if 0 < n < len(kids) else ""))
+        picked = self._picked_junk()
+        size = sum(j.size for j in picked)
+        total = self.proj_scan.size if self.proj_scan else 0
+        if self.proj_scan:
+            self.proj_msg.config(text=f"Found {format_bytes(total)} in {len(self.proj_scan.projects)} "
+                                      f"project{'s' if len(self.proj_scan.projects) != 1 else ''}. "
+                                      f"{format_bytes(size)} selected.")
+        if picked:
+            self.proj_clean_btn.state(["!disabled"])
+        else:
+            self.proj_clean_btn.state(["disabled"])
+
+    def _picked_junk(self):
+        return [self.proj_items[i] for i in sorted(self.proj_checked) if i in self.proj_items]
+
+    def _proj_click(self, event):
+        if self.proj_tv.identify_region(event.x, event.y) != "tree":
+            return
+        item = self.proj_tv.identify_row(event.y)
+        if not item or self.proj_tv.identify_element(event.x, event.y).endswith("indicator"):
+            return
+        self._proj_toggle(item)
+
+    def _proj_toggle(self, item):
+        if not item or item not in self.proj_items:
+            return
+        if item.startswith("p"):
+            kids = set(self.proj_tv.get_children(item))
+            if kids <= self.proj_checked:
+                self.proj_checked -= kids
+            else:
+                self.proj_checked |= kids
+        else:
+            self.proj_checked ^= {item}
+        self._paint_projects()
+
+    def _proj_note(self, _event=None):
+        item = self.proj_items.get(self.proj_tv.focus())
+        if isinstance(item, projects.JunkFolder):
+            text = str(item.path) + (f"  ·  {item.kind.note}" if item.kind.note else "")
+        elif item is not None:
+            text = str(item.path)
+        else:
+            text = ""
+        self.proj_note.config(text=text)
+        self.proj_open_btn.state(["!disabled"] if item is not None else ["disabled"])
+
+    def _throttled(self, fn, every_s=0.15):
+        last = [0.0]
+
+        def call(*args):
+            now = time.monotonic()
+            if now - last[0] >= every_s:
+                last[0] = now
+                self.q.put(lambda: fn(*args))
+        return call
+
+    def scan_projects(self):
+        self._idle_changed()
+        roots = self._project_roots()
+        if not roots:
+            self.proj_msg.config(text="Add a folder to search first.")
+            return
+        widgets = [self.proj_scan_btn, self.proj_clean_btn, self.root_add, self.root_del]
+
+        def show(folder):
+            if self.busy:
+                self.proj_msg.config(text="Searching " + _short(folder, 70))
+
+        progress = self._throttled(show)
+
+        def done(res):
+            self.proj_progress.stop()
+            self.proj_progress.config(mode="determinate", value=0)
+            self.proj_scan = res
+            tv = self.proj_tv
+            tv.delete(*tv.get_children(""))
+            self.proj_items = {}
+            for i, p in enumerate(res.projects):
+                pid = f"p{i}"
+                self.proj_items[pid] = p
+                tv.insert("", "end", iid=pid, open=True,
+                          values=(projects.describe_age(p.idle_days()), format_bytes(p.size)))
+                for n, j in enumerate(p.junk):
+                    jid = f"j{i}.{n}"
+                    self.proj_items[jid] = j
+                    tv.insert(pid, "end", iid=jid, values=("", format_bytes(j.size)))
+            self._pick_defaults()
+            self._paint_projects()
+            if not res.projects:
+                self.proj_msg.config(text="Nothing found. Add the folder where you keep your projects.")
+            if res.errors:
+                self.proj_note.config(text=res.errors[0])
+            self.proj_open_btn.state(["disabled"])
+
+        self.proj_msg.config(text="Searching...")
+        self.proj_progress.config(mode="indeterminate")
+        self.proj_progress.start(10)
+        if not self.run(lambda: self.be.project_scan(roots, progress), done, widgets):
+            self.proj_progress.stop()
+            self.proj_progress.config(mode="determinate", value=0)
+            self.proj_msg.config(text="Wait for the current task to finish first.")
+
+    def open_project(self):
+        item = self.proj_items.get(self.proj_tv.focus())
+        if item is None:
+            return
+        path = item.path if isinstance(item, projects.Project) else item.path.parent
+        _open_folder(str(path))
+
+    def clean_projects(self):
+        picked = self._picked_junk()
+        if not picked:
+            return
+        size = sum(j.size for j in picked)
+        owners = {str(j.path.parent) for j in picked}
+        msg = (f"Delete {len(picked):,} folder{'s' if len(picked) != 1 else ''} "
+               f"({format_bytes(size)}) from {len(owners)} project{'s' if len(owners) != 1 else ''}?\n\n"
+               "Your code is not touched. These folders come back when you install or build again "
+               "(npm install, cargo build and so on), which can take a while and may download packages.\n\n"
+               "Deleted files can't be restored. Files in use are skipped.")
+        if not messagebox.askyesno(APP_NAME, msg, icon="warning"):
+            return
+        widgets = [self.proj_scan_btn, self.proj_clean_btn, self.root_add, self.root_del]
+        last = [-1]
+
+        def progress(i, n):
+            pct = i * 100 // n
+            if pct != last[0]:
+                last[0] = pct
+                self.q.put(lambda: self.proj_progress.config(value=pct))
+
+        def done(rep):
+            self.proj_progress.config(value=100)
+            text = (f"Deleted {rep.folders:,} folder{'s' if rep.folders != 1 else ''}, "
+                    f"freed {format_bytes(rep.freed)}.")
+            if rep.skipped:
+                text += f" {len(rep.skipped):,} skipped (in use or changed), see the log."
+            self.proj_scan = None
+            self.proj_items = {}
+            self.proj_checked = set()
+            self.proj_tv.delete(*self.proj_tv.get_children(""))
+            self.proj_msg.config(text=text)
+            self.proj_open_btn.state(["disabled"])
+            self.proj_clean_btn.state(["disabled"])
+
+        if self.run(lambda: self.be.project_clean(picked, progress), done, widgets):
+            self.proj_msg.config(text="Deleting...")
+            self.proj_progress.config(value=0)
+        else:
+            self.proj_msg.config(text="Wait for the current task to finish first.")
+
     # -- drives ---------------------------------------------------------------------------
 
     def _drives_tab(self):
@@ -1012,14 +1328,7 @@ class App:
     # -- misc ----------------------------------------------------------------------------------------
 
     def open_logs(self):
-        path = str(log_dir())
-        if IS_WINDOWS:
-            os.startfile(path)  # type: ignore[attr-defined]
-        else:
-            try:
-                subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
-            except OSError:
-                messagebox.showinfo(APP_NAME, path)
+        _open_folder(str(log_dir()))
 
     def elevate(self):
         if self.busy:
@@ -1044,6 +1353,20 @@ class App:
             self.cv.itemconfigure(self._emblem, image="")
         self._images.clear()
         self.root.destroy()
+
+
+def _open_folder(path: str) -> None:
+    try:
+        if IS_WINDOWS:
+            os.startfile(path)  # type: ignore[attr-defined]
+        else:
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
+    except OSError:
+        messagebox.showinfo(APP_NAME, path)
+
+
+def _short(path: str, limit: int) -> str:
+    return path if len(path) <= limit else "..." + path[-(limit - 3):]
 
 
 def _wrapping_label(master, text: str) -> ttk.Label:
