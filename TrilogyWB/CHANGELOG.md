@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9
+- Suggestions under the address bar while typing, like Chrome's: sites from your history, bookmarks and
+  start page shortcuts, and the search engine's own suggestions (`yt music` gets YouTube's). Use the arrow
+  keys and Enter, or click one. The search engine's suggestions can be turned off in Settings > Search and
+  are never asked for in a private or Tor window
+
 ## 1.0.8
 - Memory Saver: pick how long a background tab keeps its page before it closes, from 2 minutes to 10 hours
   (10 hours by default). With a longer time up to 10 background tabs stay loaded instead of 2. Tabs still

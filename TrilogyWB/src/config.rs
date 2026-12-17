@@ -57,6 +57,10 @@ pub struct Settings {
     pub proxy: String,
     /// Microsoft Defender SmartScreen warnings about dangerous and fake sites.
     pub safe_browsing: bool,
+    /// Asks the search engine for search suggestions while typing in the address bar (never in
+    /// a private or Tor window). Matching sites from history, bookmarks and shortcuts are
+    /// suggested either way.
+    pub live_suggestions: bool,
     /// The colours of TrilogyWB's own look (one of [`THEMES`]).
     pub theme: String,
 }
@@ -125,6 +129,7 @@ impl Default for Settings {
             unblock: true,
             proxy: String::new(),
             safe_browsing: false,
+            live_suggestions: true,
             theme: "aurora".into(),
         }
     }

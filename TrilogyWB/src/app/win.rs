@@ -778,6 +778,23 @@ pub fn windows_version() -> String {
     }
 }
 
+/// Lets a web view's window be covered by the ones above it (the suggestions under the address
+/// bar lie over the top of the tab).
+pub fn clip_siblings(view: &WebView) {
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_STYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_CLIPSIBLINGS};
+    let hwnd = view.hwnd();
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_CLIPSIBLINGS.0 as isize);
+    }
+}
+
+/// Puts a web view's window above the other web views, without taking the keyboard.
+pub fn raise(view: &WebView) {
+    use windows::Win32::UI::WindowsAndMessaging::{HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos};
+    let _ = unsafe { SetWindowPos(view.hwnd(), Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

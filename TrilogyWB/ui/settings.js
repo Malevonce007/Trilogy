@@ -113,6 +113,7 @@ function renderFound(list) {
 
 function renderNet() {
   $('safe').checked = !!settings.safe_browsing;
+  $('live-sug').checked = settings.live_suggestions !== false;
   $('proxy').value = settings.proxy || '';
 }
 
@@ -274,7 +275,7 @@ $('sleep-after').addEventListener('change', () => { settings.tab_sleep_minutes =
 $('memory').addEventListener('change', sleepNote);
 $('proxy').addEventListener('input', () => { settings.proxy = $('proxy').value.trim(); markDirty(); });
 $('engine').addEventListener('change', () => { settings.search_engine = $('engine').value; markDirty(); });
-for (const [id, key] of [['adblock', 'adblock'], ['bar', 'show_bookmarks_bar'], ['restore', 'restore_tabs'], ['memory', 'save_memory'], ['ext-on', 'extensions'], ['safe', 'safe_browsing']]) {
+for (const [id, key] of [['adblock', 'adblock'], ['bar', 'show_bookmarks_bar'], ['restore', 'restore_tabs'], ['memory', 'save_memory'], ['ext-on', 'extensions'], ['safe', 'safe_browsing'], ['live-sug', 'live_suggestions']]) {
   $(id).addEventListener('change', () => { settings[key] = $(id).checked; markDirty(); });
 }
 $('add-search').addEventListener('click', () => {

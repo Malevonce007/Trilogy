@@ -117,6 +117,16 @@ pub fn resolve(input: &str, searches: &[QuickSearch], default_keyword: &str) -> 
     })
 }
 
+/// Whether the address bar would open `text` as a web address rather than search for it.
+pub fn looks_like_address(text: &str) -> bool {
+    let t = text.trim();
+    if t.is_empty() || t.contains(char::is_whitespace) {
+        return false;
+    }
+    let lower = t.to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://") || as_web_address(t).is_some()
+}
+
 /// `C:\Videos\film.mp4` becomes `file:///C:/Videos/film.mp4`.
 fn windows_path(text: &str) -> Option<String> {
     let b = text.as_bytes();
@@ -190,6 +200,16 @@ fn is_ipv4(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tells_addresses_from_searches() {
+        assert!(looks_like_address("youtube.com"));
+        assert!(looks_like_address("https://x.example/a"));
+        assert!(looks_like_address("localhost:8080"));
+        assert!(!looks_like_address("y"));
+        assert!(!looks_like_address("relaxing music"));
+        assert!(!looks_like_address("youtube.com music"));
+    }
     use crate::config::Settings;
 
     fn go(input: &str) -> String {

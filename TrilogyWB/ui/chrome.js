@@ -198,7 +198,19 @@ window.twbFocusAddress = () => {
 const input = $('address');
 input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
 input.addEventListener('keydown', (e) => {
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sugItems.length) {
+    // move through the suggestions; the address box shows the marked one
+    e.preventDefault();
+    const n = sugItems.length;
+    if (e.key === 'ArrowDown') sugSel = sugSel + 1 >= n ? -1 : sugSel + 1;
+    else sugSel = sugSel <= -1 ? n - 1 : sugSel - 1;
+    const it = sugItems[sugSel];
+    input.value = it ? (it.kind === 'site' && it.detail ? it.detail : it.text) : sugFull;
+    post({ cmd: 'suggestSelect', index: sugSel });
+    return;
+  }
   if (e.key === 'Escape') {
+    hideSuggestions();
     editing = false;
     input.value = state.url || '';
     input.blur();
@@ -207,9 +219,10 @@ input.addEventListener('keydown', (e) => {
 });
 input.addEventListener('input', (e) => {
   editing = true;
+  const typed = input.value;
+  askSuggestions(typed, () => input.value);
   if (e.inputType && e.inputType.startsWith('delete')) return;
   // finish the name of a site visited before: "you" -> "youtube.com"
-  const typed = input.value;
   if (!typed || /\s/.test(typed) || input.selectionStart !== typed.length) return;
   const lower = typed.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '');
   if (!lower) return;
@@ -220,6 +233,55 @@ input.addEventListener('input', (e) => {
     warm('https://' + hit);
   }
 });
+input.addEventListener('blur', () => {
+  // a click on a suggestion takes the focus too; its message arrives before this one
+  setTimeout(() => { if (document.activeElement !== input) hideSuggestions(); }, 150);
+});
+
+// --- suggestions under the address box ------------------------------------------------------
+// The program finds them (sites from history, bookmarks and shortcuts, and the search engine's
+// suggestions) and shows them in a small page under this box; the arrow keys move through them
+// here.
+let sugSeq = 0;
+let sugTimer = 0;
+let sugItems = [];
+let sugSel = -1;
+let sugFull = '';
+
+function askSuggestions(typed, full) {
+  clearTimeout(sugTimer);
+  sugItems = [];
+  sugSel = -1;
+  const seq = ++sugSeq;
+  if (!typed.trim()) {
+    post({ cmd: 'suggestHide' });
+    return;
+  }
+  sugTimer = setTimeout(() => {
+    if (seq !== sugSeq) return;
+    sugFull = full();
+    const r = $('addr').getBoundingClientRect();
+    post({ cmd: 'suggest', text: typed, full: sugFull, seq, x: Math.round(r.left), y: Math.round(r.bottom + 2), w: Math.round(r.width) });
+  }, 80);
+}
+
+function hideSuggestions() {
+  clearTimeout(sugTimer);
+  sugSeq++;
+  sugItems = [];
+  sugSel = -1;
+  post({ cmd: 'suggestHide' });
+}
+
+window.twbSuggestions = (s) => {
+  if (s.seq !== sugSeq || document.activeElement !== input) return;
+  sugItems = s.items || [];
+  sugSel = typeof s.sel === 'number' ? s.sel : -1;
+};
+window.twbSuggestDone = () => {
+  sugItems = [];
+  sugSel = -1;
+};
 
 // Opens the connection to a site early, while its name is being typed or the pointer rests on a
 // bookmark, so the page starts loading sooner.
@@ -242,9 +304,14 @@ $('addr-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const text = input.value.trim();
   if (!text) return;
+  const pick = sugSel >= 0 && sugItems[sugSel] ? sugSel : -1;
+  clearTimeout(sugTimer);
+  sugSeq++;
+  sugItems = [];
+  sugSel = -1;
   editing = false;
   input.blur();
-  post({ cmd: 'navigate', text });
+  post(pick >= 0 ? { cmd: 'suggestPick', index: pick } : { cmd: 'navigate', text });
 });
 
 // --- buttons -------------------------------------------------------------------------------

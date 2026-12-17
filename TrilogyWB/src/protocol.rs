@@ -22,7 +22,7 @@ pub enum Sender {
 
 pub fn sender(source_url: &str) -> Sender {
     match internal_page(source_url) {
-        Some("chrome") => Sender::Chrome,
+        Some("chrome") | Some("suggest") => Sender::Chrome,
         Some("start") | Some("") => Sender::Internal("start"),
         Some("settings") => Sender::Internal("settings"),
         Some("bookmarks") => Sender::Internal("bookmarks"),
@@ -66,6 +66,28 @@ pub enum ChromeMsg {
     OpenPrivate,
     /// A bookmark on the bar; `tab` opens it in a new tab (middle or Ctrl click).
     Open { url: String, #[serde(default)] tab: bool },
+    /// Typing in the address box: `text` is what was typed, `full` the box's text (with a site
+    /// name finished for it), `seq` counts the typing; `x`, `y` and `w` place the suggestions.
+    Suggest {
+        text: String,
+        #[serde(default)]
+        full: String,
+        seq: u32,
+        #[serde(default)]
+        x: f64,
+        #[serde(default)]
+        y: f64,
+        #[serde(default)]
+        w: f64,
+    },
+    /// The arrow keys marked a suggestion (-1: none).
+    SuggestSelect { index: i32 },
+    /// The address box lost focus or was cleared.
+    SuggestHide,
+    /// A suggestion was clicked, or Enter pressed on a marked one.
+    SuggestPick { index: usize },
+    /// The suggestions page has loaded.
+    SuggestReady,
 }
 
 /// From TrilogyWB's own pages.
@@ -168,6 +190,7 @@ mod tests {
     #[test]
     fn senders_are_judged_by_exact_origin() {
         assert_eq!(sender("https://twbapp.localhost/chrome"), Sender::Chrome);
+        assert_eq!(sender("https://twbapp.localhost/suggest"), Sender::Chrome);
         assert_eq!(sender("https://twbapp.localhost/settings#ads"), Sender::Internal("settings"));
         assert_eq!(sender("https://twbapp.localhost/"), Sender::Internal("start"));
         assert_eq!(sender("https://twbapp.localhost/downloads"), Sender::Internal("downloads"));
@@ -184,6 +207,12 @@ mod tests {
         assert_eq!(parse_chrome(r#"{"cmd":"open","url":"https://x.example/"}"#), Some(ChromeMsg::Open { url: "https://x.example/".into(), tab: false }));
         assert_eq!(parse_chrome(r#"{"cmd":"toggleAds"}"#), Some(ChromeMsg::ToggleAds));
         assert_eq!(parse_chrome(r#"{"cmd":"openTor"}"#), Some(ChromeMsg::OpenTor));
+        assert_eq!(
+            parse_chrome(r#"{"cmd":"suggest","text":"y","full":"youtube.com","seq":4,"x":120,"y":80,"w":600}"#),
+            Some(ChromeMsg::Suggest { text: "y".into(), full: "youtube.com".into(), seq: 4, x: 120.0, y: 80.0, w: 600.0 })
+        );
+        assert_eq!(parse_chrome(r#"{"cmd":"suggestPick","index":2}"#), Some(ChromeMsg::SuggestPick { index: 2 }));
+        assert_eq!(parse_chrome(r#"{"cmd":"suggestSelect","index":-1}"#), Some(ChromeMsg::SuggestSelect { index: -1 }));
         assert!(matches!(parse_page(r#"{"cmd":"torBridge","kind":"obfs4"}"#), Some(PageMsg::TorBridge { .. })));
         assert_eq!(parse_chrome(r#"{"cmd":"rm -rf"}"#), None);
         assert_eq!(parse_chrome("not json"), None);

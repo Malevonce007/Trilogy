@@ -193,3 +193,58 @@ pub fn test(service: &str) -> String {
         Err(e) => format!("Couldn't reach the service: {e}"),
     }
 }
+
+/// Fetches a small text answer (at most 64 KB), for the address bar's search suggestions:
+/// nothing is cached or kept, no cookies are sent, and it gives up after 3 seconds. `proxy` is
+/// a WinINet proxy list like `http=127.0.0.1:8080 https=127.0.0.1:8080`, or `None` to connect
+/// directly.
+pub fn fetch_text(url: &str, proxy: Option<&str>) -> io::Result<Vec<u8>> {
+    let net = match proxy {
+        Some(p) => unsafe { InternetOpenW(w!("TrilogyWB"), INTERNET_OPEN_TYPE_PROXY.0, &HSTRING::from(p), w!("<local>"), 0) },
+        None => unsafe { InternetOpenW(w!("TrilogyWB"), INTERNET_OPEN_TYPE_DIRECT.0, None, None, 0) },
+    };
+    if net.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    let timeout: u32 = 3000;
+    for option in [INTERNET_OPTION_CONNECT_TIMEOUT, INTERNET_OPTION_RECEIVE_TIMEOUT, INTERNET_OPTION_SEND_TIMEOUT] {
+        let _ = unsafe { InternetSetOptionW(Some(net), option, Some(&timeout as *const u32 as *const _), 4) };
+    }
+    let flags = INTERNET_FLAG_RELOAD
+        | INTERNET_FLAG_NO_CACHE_WRITE
+        | INTERNET_FLAG_PRAGMA_NOCACHE
+        | INTERNET_FLAG_SECURE
+        | INTERNET_FLAG_NO_COOKIES
+        | INTERNET_FLAG_NO_UI;
+    let req = unsafe { InternetOpenUrlW(net, &HSTRING::from(url), None, flags, None) };
+    let result = if req.is_null() {
+        Err(io::Error::last_os_error())
+    } else {
+        let result = (|| {
+            let mut status = 0u32;
+            let mut len = 4u32;
+            unsafe {
+                HttpQueryInfoW(req, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, Some(&mut status as *mut u32 as *mut _), &mut len, None)
+            }
+            .map_err(io::Error::other)?;
+            if status != 200 {
+                return Err(io::Error::other(format!("HTTP {status}")));
+            }
+            let mut body = Vec::new();
+            let mut buf = [0u8; 4096];
+            loop {
+                let mut read = 0u32;
+                unsafe { InternetReadFile(req, buf.as_mut_ptr() as *mut _, buf.len() as u32, &mut read) }.map_err(io::Error::other)?;
+                if read == 0 || body.len() > 64 * 1024 {
+                    break;
+                }
+                body.extend_from_slice(&buf[..read as usize]);
+            }
+            Ok(body)
+        })();
+        let _ = unsafe { InternetCloseHandle(req) };
+        result
+    };
+    let _ = unsafe { InternetCloseHandle(net) };
+    result
+}

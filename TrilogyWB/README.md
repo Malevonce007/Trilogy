@@ -170,6 +170,13 @@ Settings and the start page let you pick the search engine for words typed in th
 Bing, DuckDuckGo, Yahoo, Brave Search, Yandex, Ecosia, Startpage, or any quick search. Their keywords work in
 the address bar too: `bing`, `ddg`, `yahoo`, `brave`, `yandex`, `ecosia`, `start` (like `ddg cats`).
 
+While you type, suggestions show under the address bar, like Chrome's: sites from your history, bookmarks
+and start page shortcuts (matched on your computer), and the suggestions of the search engine you picked
+(`yt music` gets YouTube's). Move through them with the arrow keys and press Enter, or click one. To get the
+search engine's suggestions, what you type is sent to it as you type, the same as in Chrome; turn this off
+in Settings > Search ("Show search suggestions while typing"). A private or Tor window never asks. With a
+SOCKS proxy set, only the sites are suggested.
+
 ## Google accounts and profiles
 
 The round button next to ⋮ opens the Google accounts page: Sign in to Google, Switch Google account, Add

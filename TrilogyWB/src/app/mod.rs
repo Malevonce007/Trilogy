@@ -4,6 +4,7 @@
 mod crash;
 mod default_browser;
 mod net;
+mod omnibox;
 mod tor;
 mod win;
 #[cfg(twb_embed_loader)]
@@ -146,6 +147,8 @@ pub enum UserEvent {
     DownloadProgress { id: u32, received: u64, total: Option<u64> },
     /// A download finished, failed, was cancelled, paused or resumed.
     DownloadState { id: u32, state: downloads::State, paused: bool, error: String, received: u64, path: String },
+    /// The search engine's suggestions for typing number `seq`, asked at `url`.
+    Suggestions { seq: u32, url: String, list: Vec<String>, ok: bool },
 }
 
 /// How far a Tor window's Tor got.
@@ -200,6 +203,8 @@ struct App {
     tor: Option<TorStatus>,
     /// A Tor window or a private window: keeps nothing, blocks trackers strictly, no WebRTC.
     private: bool,
+    /// The suggestions under the address bar.
+    suggest: omnibox::SuggestBox,
 }
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -404,6 +409,7 @@ fn run() {
         relay,
         revived: HashMap::new(),
         private: keeps_nothing,
+        suggest: Default::default(),
         listening: None,
         tor: tor_mode.then(|| TorStatus { pct: 0, text: "Starting Tor".into(), state: "starting".into() }),
         settings,
@@ -513,6 +519,7 @@ fn build_ui(
         })
         .build_as_child(window)?;
     win::watch_crashes(&ui, None, proxy.clone());
+    win::clip_siblings(&ui);
     let _ = win::hook_shortcuts(&ui, proxy);
     // The tab strip is small and rarely changes, so it can always run lean.
     let _ = ui.set_memory_usage_level(MemoryUsageLevel::Low);
@@ -641,6 +648,7 @@ impl App {
     }
 
     fn layout(&mut self) {
+        self.hide_suggestions();
         let (w, _) = self.window_size();
         let _ = self.ui.set_bounds(rect(0.0, 0.0, w, self.ui_height().max(1.0)));
         let _ = self.ui.set_visible(!self.fullscreen);
@@ -712,6 +720,7 @@ impl App {
             });
         match builder.build_as_child(&self.window) {
             Ok(view) => {
+                win::clip_siblings(&view);
                 let _ = win::setup_tab(&view, id, shared.clone(), self.blocker.clone(), self.proxy.clone(), self.settings.safe_browsing, self.private);
                 self.views.insert(id, Tab { view, shared, hidden_at: Some(Instant::now()), suspended: false });
                 true
@@ -721,6 +730,7 @@ impl App {
     }
 
     fn select(&mut self, id: u32) {
+        self.hide_suggestions();
         let previous = self.list.active();
         if !self.list.select(id) {
             return;
@@ -1026,6 +1036,7 @@ impl App {
                 self.tell_settings_pages();
             }
             UserEvent::Tick => self.sleep_idle_tabs(),
+            UserEvent::Suggestions { seq, url, list, ok } => self.on_suggestions(seq, url, list, ok),
             UserEvent::ProcessFailed { tab, browser, page, text } => self.on_process_failed(tab, browser, page, &text),
             UserEvent::DnsTested { tab, text } => self.send_page(tab, json!({"kind": "dnsTest", "text": text})),
             UserEvent::Tor { pct, text, state } => self.on_tor(pct, text, state),
@@ -1205,6 +1216,7 @@ impl App {
                 self.save_session();
             }
             ChromeMsg::Navigate { text } => {
+                self.hide_suggestions();
                 if let Some(url) = resolve(&text, &self.settings.all_searches(), &self.settings.search_engine) {
                     self.go(&url, false);
                 }
@@ -1269,6 +1281,11 @@ impl App {
                     self.open_tor_window();
                 }
             }
+            ChromeMsg::Suggest { text, full, seq, x, y, w } => self.on_suggest(text, full, seq, (x, y, w)),
+            ChromeMsg::SuggestSelect { index } => self.on_suggest_select(index),
+            ChromeMsg::SuggestHide => self.hide_suggestions(),
+            ChromeMsg::SuggestPick { index } => self.on_suggest_pick(index),
+            ChromeMsg::SuggestReady => self.on_suggest_ready(),
             ChromeMsg::Open { url, tab } => {
                 if is_web_url(&url) {
                     self.go(&url, tab);

@@ -17,6 +17,7 @@ pub mod paths;
 pub mod profiles;
 pub mod protocol;
 pub mod relay;
+pub mod suggest;
 pub mod tabs;
 pub mod tor;
 pub mod urlbar;
