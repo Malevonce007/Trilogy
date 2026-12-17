@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8.0
+# only for tools/make_icons.py
+Pillow>=10.0

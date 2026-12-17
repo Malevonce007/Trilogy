@@ -1,0 +1,4 @@
+# Drag and drop from Explorer and browsers (the app still runs without it).
+tkinterdnd2>=0.4.2
+# PyInstaller is needed to build the .exe.
+pyinstaller>=6.0

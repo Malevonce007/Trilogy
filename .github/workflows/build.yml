@@ -46,10 +46,37 @@ jobs:
           name: TrilogyCH
           path: TrilogyCH/dist/TrilogyCH.exe
 
-  # Tags like v1.5.0 (or a release made on GitHub with such a tag) get both .exe files attached.
+  trilogymd:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: TrilogyMD
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Download yt-dlp and FFmpeg the way the app does (checksums verified)
+        run: python -c "from trilogymd import tools, util; [print(tools.install(tools.TOOLS[k])) for k in ('yt-dlp', 'ffmpeg')]; print(util.bin_dir())"
+      - name: Tests, with the real Windows FFmpeg on PATH
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:LOCALAPPDATA\TrilogyMD\bin;$env:PATH"
+          python -m pytest -v
+      - name: Drag and drop library loads
+        continue-on-error: true
+        run: python -c "from trilogymd import dnd; r = dnd.make_root(); print('drag and drop:', dnd.available); r.destroy()"
+      - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name TrilogyMD --icon assets\trilogymd.ico --add-data "assets;assets" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrilogyMD
+          path: TrilogyMD/dist/TrilogyMD.exe
+
+  # Tags like v1.5.0 (or a release made on GitHub with such a tag) get every .exe file attached.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [trilogy, trilogych]
+    needs: [trilogy, trilogych, trilogymd]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -63,3 +90,4 @@ jobs:
           files: |
             exe/Trilogy.exe
             exe/TrilogyCH.exe
+            exe/TrilogyMD.exe
