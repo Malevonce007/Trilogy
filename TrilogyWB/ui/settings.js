@@ -303,7 +303,7 @@ $('save').addEventListener('click', () => {
 });
 $('update-filters').addEventListener('click', () => { $('update-filters').disabled = true; twb.post({ cmd: 'updateFilters' }); });
 function showHistoryCount(n) {
-  $('history-count').textContent = 'The History page' + (n ? ' (' + n + (n === 1 ? ' page' : ' pages') + ')' : '') + ', the sites the address bar suggests, and your download list.';
+  $('history-count').textContent = n ? n + (n === 1 ? ' page' : ' pages') : '';
 }
 
 $('clear-data').addEventListener('click', () => {

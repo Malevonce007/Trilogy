@@ -237,6 +237,16 @@ title or address (`music`), or click a site's name to see only that site. Delete
 several and press Delete; a site with no pages left is no longer suggested in the address bar. "Clear
 browsing data" there clears by time range. Private and Tor windows keep no history.
 
+## Pick up where you left off
+
+Refresh a page, come back to a tab that was put to sleep, or open TrilogyWB again with its tabs, and a
+video goes on from where it was, and the page goes back to where you had scrolled. It works on YouTube and
+other sites, for videos over a minute; a video watched to the end starts over, and a link with its own start
+time (`&t=`) is left alone. The places are kept in each site's own storage (the newest 60 per site, for 30
+days), so "Cookies and other site data" in Clear browsing data clears them. Private and Tor windows don't
+do this. Sign-ins stay as they are, but a site that starts a form or a checkout over on every load still
+does so.
+
 ## Downloads
 
 Downloads go to the folder Chrome uses: the one picked in Chrome's settings (read from Chrome's own

@@ -4,6 +4,10 @@
 - History page, like Chrome's (Ctrl+H, or the clock button in the toolbar): the pages you visited, newest
   first and grouped by day, with their time and site. Search it, show more from one site, delete pages one
   by one or tick several, or open Clear browsing data. Private and Tor windows keep no history
+- Pick up where you left off: after a refresh, a sleeping tab waking up or a restart, a video goes on from
+  where it was (YouTube and other sites, videos over a minute) and the page goes back to where you had
+  scrolled. A link with its own start time (`&t=`) is left alone; a video watched to the end starts over.
+  YouTube moving to another video in the same tab now also updates the tabs kept for next time
 
 ## 1.0.9
 - Suggestions under the address bar while typing, like Chrome's: sites from your history, bookmarks and

@@ -8,6 +8,10 @@ pub const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' '
 /// The script put in every web page: ad-box hiding and YouTube ad skipping.
 pub const PAGE_SCRIPT: &str = include_str!("../ui/page.js");
 
+/// The script put in every web page of a normal window: goes back to where a video and the page
+/// were after a refresh, a sleeping tab waking up, or a restart.
+pub const RESUME_SCRIPT: &str = include_str!("../ui/resume.js");
+
 /// The page shown in the strip at the top of the window.
 pub const CHROME_PAGE: &str = "chrome";
 

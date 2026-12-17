@@ -663,7 +663,7 @@ impl App {
     /// Opens `url` in a new tab after `after` (or at the end) and returns its id.
     fn new_tab(&mut self, url: &str, after: Option<u32>, select: bool) -> u32 {
         let id = self.list.add(url, after, false);
-        self.create_view(id, url);
+        self.create_view(id, url, false);
         if select {
             self.select(id);
         } else {
@@ -672,10 +672,17 @@ impl App {
         id
     }
 
-    fn create_view(&mut self, id: u32, url: &str) -> bool {
+    /// Makes the web view of a tab. `reopen` is for a tab that was put to sleep or kept from
+    /// last time: its page goes back to where it was.
+    fn create_view(&mut self, id: u32, url: &str, reopen: bool) -> bool {
         if self.views.contains_key(&id) {
             return true;
         }
+        let reopen_script = if reopen && !self.private {
+            format!("window.__twbRestoreUrl = {};", serde_json::to_string(url).unwrap_or_default())
+        } else {
+            String::new()
+        };
         let shared = Rc::new(TabShared::default());
         *shared.page_url.borrow_mut() = url.to_string();
         let (p1, p2, p3, p4) = (self.proxy.clone(), self.proxy.clone(), self.proxy.clone(), self.proxy.clone());
@@ -695,6 +702,8 @@ impl App {
             .with_incognito(self.private)
             .with_initialization_script_for_main_only(if self.private { trilogywb::tor::PAGE_SCRIPT } else { "" }, false)
             .with_initialization_script_for_main_only(internal::PAGE_SCRIPT, true)
+            .with_initialization_script_for_main_only(reopen_script, true)
+            .with_initialization_script_for_main_only(if self.private { "" } else { internal::RESUME_SCRIPT }, true)
             .with_ipc_handler(move |req: Request<String>| {
                 let source = req.uri().to_string();
                 let _ = p1.send_event(UserEvent::Page { tab: id, source, body: req.into_body() });
@@ -739,7 +748,7 @@ impl App {
         }
         if !self.views.contains_key(&id) {
             let url = self.list.get(id).map(|t| t.url.clone()).unwrap_or_else(start_url);
-            if !self.create_view(id, &url) {
+            if !self.create_view(id, &url, true) {
                 return;
             }
         }
@@ -1130,6 +1139,7 @@ impl App {
         let Some(tab) = self.views.get(&id) else { return };
         let state = win::read_state(&tab.view);
         let blocked = tab.shared.blocked.get();
+        let mut moved = false;
         if let Some(t) = self.list.get_mut(id) {
             if !state.url.is_empty() {
                 if t.url != state.url && internal_page(&state.url).is_none() && internal_page(&t.url).is_some() {
@@ -1138,6 +1148,8 @@ impl App {
                 if t.url != state.url && !self.private && !t.loading && !t.url.is_empty() {
                     self.history.record(&state.url, "");
                 }
+                // a site that changes its address without loading a page (YouTube)
+                moved = t.url != state.url && !t.loading;
                 t.url = state.url;
             }
             t.can_back = state.can_back;
@@ -1146,6 +1158,9 @@ impl App {
             t.audio = state.audio;
             t.muted = state.muted;
             t.blocked = blocked;
+        }
+        if moved {
+            self.save_session();
         }
         self.render();
     }

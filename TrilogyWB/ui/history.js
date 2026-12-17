@@ -92,7 +92,6 @@ function removeIds(ids) {
 
 twb.onMessage = (msg) => {
   if (msg.kind === 'init') {
-    $('private-note').classList.toggle('hidden', !msg.private);
     ask(0);
   } else if (msg.kind === 'visits') {
     if (msg.text !== query) return; // an answer for an older search
