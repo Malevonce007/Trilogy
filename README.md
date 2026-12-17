@@ -12,7 +12,7 @@ Small apps for Windows 10 and 11 that help keep your laptop or PC running well, 
 ## Getting them
 
 1. Open the **Releases** page on the right side of this page.
-2. Download `Trilogy.exe`, `TrilogyCH.exe`, `TrilogyMD.exe`, or whichever you want, from the latest release.
+2. Download `Trilogy.exe`, `TrilogyCH.exe`, `TrilogyMD.exe`, `TrilogyWB.exe`, or whichever you want, from the latest release.
 3. Double-click the file you downloaded. There's nothing to install.
 
 If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. That's normal for small apps that don't have a paid digital signature.
