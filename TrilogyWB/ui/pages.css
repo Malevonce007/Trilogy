@@ -146,3 +146,16 @@ dialog .row { justify-content: flex-end; }
 
 /* Google accounts page */
 .acct-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+
+/* History page */
+.hv { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; }
+.hv:hover, .hv.picked { background: var(--panel); }
+.hv input { margin: 0; flex: none; }
+.hv .time { width: 52px; flex: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+.hv .title { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg); text-decoration: none; }
+.hv .title:hover { text-decoration: underline; }
+.hv .site { flex: 1 1 0; min-width: 0; justify-content: flex-start; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 12px; padding: 0 4px; height: 22px; text-align: left; }
+.hv .site:hover { color: var(--fg); }
+.hv .x { flex: none; height: 24px; width: 26px; padding: 0; visibility: hidden; }
+.hv:hover .x { visibility: visible; }
+#tools { min-height: 32px; }

@@ -28,6 +28,7 @@ pub fn sender(source_url: &str) -> Sender {
         Some("bookmarks") => Sender::Internal("bookmarks"),
         Some("downloads") => Sender::Internal("downloads"),
         Some("accounts") => Sender::Internal("accounts"),
+        Some("history") => Sender::Internal("history"),
         Some(_) => Sender::Web,
         None => {
             debug_assert!(!source_url.starts_with(&format!("{INTERNAL_ORIGIN}/")));
@@ -60,6 +61,8 @@ pub enum ChromeMsg {
     OpenDownloads,
     /// The profile button: opens the Google accounts page.
     OpenProfiles,
+    /// The history button: opens the History page.
+    OpenHistory,
     /// The Tor button: opens a Tor window (in a Tor window: a new Tor identity).
     OpenTor,
     /// The private window button: opens a private window.
@@ -144,6 +147,17 @@ pub enum PageMsg {
     ClearDownloads,
     /// Downloads page: open the folder downloads go to.
     OpenDownloadsFolder,
+    /// History page: the pages matching `text`, newest first, `limit` of them after `offset`.
+    HistoryQuery {
+        #[serde(default)]
+        text: String,
+        #[serde(default)]
+        offset: usize,
+        #[serde(default)]
+        limit: usize,
+    },
+    /// History page: delete these pages from the history.
+    RemoveVisits { ids: Vec<u64> },
 }
 
 /// From any website (the script TrilogyWB puts in pages).
@@ -194,6 +208,7 @@ mod tests {
         assert_eq!(sender("https://twbapp.localhost/settings#ads"), Sender::Internal("settings"));
         assert_eq!(sender("https://twbapp.localhost/"), Sender::Internal("start"));
         assert_eq!(sender("https://twbapp.localhost/downloads"), Sender::Internal("downloads"));
+        assert_eq!(sender("https://twbapp.localhost/history"), Sender::Internal("history"));
         assert_eq!(sender("https://twbapp.localhost/ui/start.js"), Sender::Web);
         assert_eq!(sender("https://twbapp.localhost.evil.example/settings"), Sender::Web);
         assert_eq!(sender("http://twbapp.localhost/settings"), Sender::Web);
@@ -207,6 +222,9 @@ mod tests {
         assert_eq!(parse_chrome(r#"{"cmd":"open","url":"https://x.example/"}"#), Some(ChromeMsg::Open { url: "https://x.example/".into(), tab: false }));
         assert_eq!(parse_chrome(r#"{"cmd":"toggleAds"}"#), Some(ChromeMsg::ToggleAds));
         assert_eq!(parse_chrome(r#"{"cmd":"openTor"}"#), Some(ChromeMsg::OpenTor));
+        assert_eq!(parse_chrome(r#"{"cmd":"openHistory"}"#), Some(ChromeMsg::OpenHistory));
+        assert!(matches!(parse_page(r#"{"cmd":"historyQuery","text":"yt","offset":150}"#), Some(PageMsg::HistoryQuery { offset: 150, limit: 0, .. })));
+        assert!(matches!(parse_page(r#"{"cmd":"removeVisits","ids":[3,4]}"#), Some(PageMsg::RemoveVisits { ref ids }) if ids == &[3, 4]));
         assert_eq!(
             parse_chrome(r#"{"cmd":"suggest","text":"y","full":"youtube.com","seq":4,"x":120,"y":80,"w":600}"#),
             Some(ChromeMsg::Suggest { text: "y".into(), full: "youtube.com".into(), seq: 4, x: 120.0, y: 80.0, w: 600.0 })

@@ -15,7 +15,7 @@ pub const INTERNAL_ORIGIN: &str = "https://twbapp.localhost";
 pub const DISPLAY_SCHEME: &str = "trilogy://";
 
 /// Pages TrilogyWB serves itself.
-pub const INTERNAL_PAGES: &[&str] = &["start", "settings", "bookmarks", "downloads", "accounts"];
+pub const INTERNAL_PAGES: &[&str] = &["start", "settings", "bookmarks", "downloads", "accounts", "history"];
 
 const QUERY: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~');
 

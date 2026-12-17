@@ -325,6 +325,7 @@ $('home').addEventListener('click', () => post({ cmd: 'home' }));
 $('shield').addEventListener('click', () => post({ cmd: 'toggleAds' }));
 $('star').addEventListener('click', () => post({ cmd: 'toggleBookmark' }));
 $('bookmarks').addEventListener('click', () => post({ cmd: 'openBookmarks' }));
+$('history').addEventListener('click', () => post({ cmd: 'openHistory' }));
 $('downloads').addEventListener('click', () => post({ cmd: 'openDownloads' }));
 $('menu').addEventListener('click', () => post({ cmd: 'openSettings' }));
 $('profile').addEventListener('click', () => post({ cmd: 'openProfiles' }));

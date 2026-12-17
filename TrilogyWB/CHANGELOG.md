@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10
+- History page, like Chrome's (Ctrl+H, or the clock button in the toolbar): the pages you visited, newest
+  first and grouped by day, with their time and site. Search it, show more from one site, delete pages one
+  by one or tick several, or open Clear browsing data. Private and Tor windows keep no history
+
 ## 1.0.9
 - Suggestions under the address bar while typing, like Chrome's: sites from your history, bookmarks and
   start page shortcuts, and the search engine's own suggestions (`yt music` gets YouTube's). Use the arrow

@@ -140,8 +140,8 @@ The Private button in the toolbar, Ctrl+Shift+N or Settings → Private window o
 ## Clear browsing data
 
 Settings → Clear browsing data, or Ctrl+Shift+Delete, as in Chrome: pick a time range (last hour, 24 hours,
-7 days, 4 weeks or all time) and what to clear: browsing history (the sites the address bar suggests and the
-downloads list), cookies and other site data, cached images and files, saved passwords and autofill data.
+7 days, 4 weeks or all time) and what to clear: browsing history (the History page, the sites the address bar
+suggests and the downloads list), cookies and other site data, cached images and files, saved passwords and autofill data.
 
 ## Tor window
 
@@ -224,9 +224,18 @@ skipped, but now and then one may show for a moment.
 | Ctrl+D | Bookmark this page |
 | Ctrl+Shift+O | All bookmarks |
 | Ctrl+J | Downloads |
+| Ctrl+H | History |
 | Alt+Home | Start page |
 | F11 | Full screen |
 | Ctrl+F, Ctrl+P, F5, Alt+←/→, Ctrl + mouse wheel | Find, print, reload, back/forward, zoom |
+
+## History
+
+Ctrl+H, or the clock button in the toolbar, opens the History page, like Chrome's: the pages you visited,
+newest first and grouped by day, with the time and the site. Type in the search box to find a page by its
+title or address (`music`), or click a site's name to see only that site. Delete a page with its ✕, or tick
+several and press Delete; a site with no pages left is no longer suggested in the address bar. "Clear
+browsing data" there clears by time range. Private and Tor windows keep no history.
 
 ## Downloads
 
@@ -245,8 +254,8 @@ but toolbar buttons and pop-ups don't show, so extensions you use through their 
 ## Where your data is
 
 Everything is in `%LOCALAPPDATA%\TrilogyWB`: `profile` (sign-ins, cache, saved passwords), `settings.json`,
-`bookmarks.json`, `session.json` (open tabs), `history.json` (only site names, for address bar
-suggestions), `filters` (ad lists) and `extensions`. Delete the folder to start fresh.
+`bookmarks.json`, `session.json` (open tabs), `history.json` (the pages on the History page, at most
+5000, and the sites the address bar suggests), `filters` (ad lists) and `extensions`. Delete the folder to start fresh.
 
 ## For developers
 

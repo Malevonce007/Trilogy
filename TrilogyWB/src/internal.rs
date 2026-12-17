@@ -34,6 +34,7 @@ static ASSETS: &[Asset] = &[
     asset!("bookmarks", HTML, "../ui/bookmarks.html"),
     asset!("downloads", HTML, "../ui/downloads.html"),
     asset!("accounts", HTML, "../ui/accounts.html"),
+    asset!("history", HTML, "../ui/history.html"),
     asset!("suggest", HTML, "../ui/suggest.html"),
     asset!("ui/common.css", CSS, "../ui/common.css"),
     asset!("ui/chrome.css", CSS, "../ui/chrome.css"),
@@ -46,6 +47,7 @@ static ASSETS: &[Asset] = &[
     asset!("ui/bookmarks.js", JS, "../ui/bookmarks.js"),
     asset!("ui/downloads.js", JS, "../ui/downloads.js"),
     asset!("ui/accounts.js", JS, "../ui/accounts.js"),
+    asset!("ui/history.js", JS, "../ui/history.js"),
     asset!("ui/suggest.js", JS, "../ui/suggest.js"),
     asset!("ui/emblem.png", "image/png", "../assets/emblem.png"),
     asset!("favicon.ico", "image/png", "../assets/icon.png"),
@@ -74,7 +76,7 @@ mod tests {
 
     #[test]
     fn pages_only_use_their_own_scripts() {
-        for page in ["chrome", "start", "settings", "bookmarks", "downloads", "accounts", "suggest"] {
+        for page in ["chrome", "start", "settings", "bookmarks", "downloads", "accounts", "suggest", "history"] {
             let html = std::str::from_utf8(serve(page).unwrap().1).unwrap();
             assert!(!html.contains("<script>"), "{page} has an inline script, which the policy blocks");
             assert!(!html.contains("onclick="), "{page} has an inline handler, which the policy blocks");

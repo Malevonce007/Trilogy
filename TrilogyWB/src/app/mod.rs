@@ -106,6 +106,8 @@ pub enum Shortcut {
     PrivateWindow,
     /// Ctrl+J: the Downloads page.
     Downloads,
+    /// Ctrl+H: the History page.
+    History,
 }
 
 pub enum UserEvent {
@@ -981,6 +983,9 @@ impl App {
             },
             UserEvent::Title(id, title) => {
                 if let Some(t) = self.list.get_mut(id) {
+                    if !self.private {
+                        self.history.set_title(&t.url, &title);
+                    }
                     t.title = title;
                 }
                 self.render();
@@ -992,7 +997,8 @@ impl App {
                 if finished {
                     let url = self.views.get(&tab).map(|t| win::read_state(&t.view).url).unwrap_or_default();
                     if !self.private {
-                        self.history.record(&url);
+                        let title = self.list.get(tab).map(|t| t.title.clone()).unwrap_or_default();
+                        self.history.record(&url, &title);
                     }
                     self.save_session();
                 }
@@ -1035,7 +1041,12 @@ impl App {
                 }
                 self.tell_settings_pages();
             }
-            UserEvent::Tick => self.sleep_idle_tabs(),
+            UserEvent::Tick => {
+                self.sleep_idle_tabs();
+                if self.history.take_dirty() && !self.private {
+                    let _ = self.history.save(&paths::history_file());
+                }
+            }
             UserEvent::Suggestions { seq, url, list, ok } => self.on_suggestions(seq, url, list, ok),
             UserEvent::ProcessFailed { tab, browser, page, text } => self.on_process_failed(tab, browser, page, &text),
             UserEvent::DnsTested { tab, text } => self.send_page(tab, json!({"kind": "dnsTest", "text": text})),
@@ -1057,7 +1068,7 @@ impl App {
                 self.toast(tab, if ok { "Cached files cleared" } else { "Couldn't clear the cache" });
             }
             UserEvent::DataCleared { tab, ok } => {
-                self.send_page(tab, json!({"kind": "cleared", "ok": ok, "history": self.history.len()}));
+                self.send_page(tab, json!({"kind": "cleared", "ok": ok, "history": self.history.page_count()}));
                 self.toast(tab, if ok { "Browsing data cleared" } else { "Couldn't clear all of it; try again" });
             }
         }
@@ -1124,6 +1135,9 @@ impl App {
                 if t.url != state.url && internal_page(&state.url).is_none() && internal_page(&t.url).is_some() {
                     t.title.clear();
                 }
+                if t.url != state.url && !self.private && !t.loading && !t.url.is_empty() {
+                    self.history.record(&state.url, "");
+                }
                 t.url = state.url;
             }
             t.can_back = state.can_back;
@@ -1174,6 +1188,7 @@ impl App {
             Shortcut::ClearData => self.open_internal_at("settings", "clear"),
             Shortcut::PrivateWindow => self.open_private_window(),
             Shortcut::Downloads => self.open_internal("downloads"),
+            Shortcut::History => self.open_internal("history"),
             Shortcut::FullScreen => {
                 let on = !self.fullscreen;
                 self.set_fullscreen(on);
@@ -1274,6 +1289,7 @@ impl App {
             ChromeMsg::OpenBookmarks => self.open_internal("bookmarks"),
             ChromeMsg::OpenDownloads => self.open_internal("downloads"),
             ChromeMsg::OpenProfiles => self.open_internal("accounts"),
+            ChromeMsg::OpenHistory => self.open_internal("history"),
             ChromeMsg::OpenTor => {
                 if self.tor.is_some() {
                     self.restart(); // a new Tor identity: fresh Tor, fresh window, nothing kept
@@ -1346,7 +1362,7 @@ impl App {
                 "engines": config::search_engines(),
                 "filters": self.filters_json(),
                 "extensions": self.installed_extensions(),
-                "history": self.history.len(),
+                "history": self.history.page_count(),
                 "version": VERSION,
                 "dataDir": paths::data_dir().display().to_string(),
                 "dnsPending": self.net_pending(),
@@ -1363,11 +1379,24 @@ impl App {
             }),
             "bookmarks" => json!({"kind": "init", "bookmarks": self.bookmarks.items, "theme": self.theme()}),
             "downloads" => json!({"kind": "init", "downloads": self.downloads.items, "theme": self.theme(), "private": self.private}),
+            "history" => json!({"kind": "init", "theme": self.theme(), "private": self.private}),
             "accounts" => json!({"kind": "init", "profile": paths::profile_name(), "profiles": Profiles::load(&paths::profiles_file()).all(),
                 "theme": self.theme(), "private": self.private}),
             _ => json!({"kind": "init", "settings": self.settings, "engines": config::search_engines(), "tor": self.tor_json(), "private": paths::is_private(),
                 "theme": self.theme(), "themes": config::THEMES.iter().map(|(k, n)| json!({"id": k, "name": n})).collect::<Vec<_>>()}),
         }
+    }
+
+    /// Pages were taken out of the history: save it, and show the History pages again.
+    fn history_changed(&mut self) {
+        if !self.private {
+            self.history.take_dirty();
+            let _ = self.history.save(&paths::history_file());
+        }
+        for tab in self.pages_showing("history") {
+            self.send_page(tab, json!({"kind": "historyChanged"}));
+        }
+        self.render();
     }
 
     fn bookmarks_changed(&mut self) {
@@ -1394,6 +1423,23 @@ impl App {
     fn on_page(&mut self, tab: u32, page: &'static str, msg: PageMsg) {
         match msg {
             PageMsg::Hello => self.send_page(tab, self.page_init(page)),
+            PageMsg::HistoryQuery { text, offset, limit } => {
+                if page != "history" {
+                    return;
+                }
+                let limit = if limit == 0 { 150 } else { limit.min(2000) };
+                let (items, more) = self.history.search(&text, offset, limit);
+                let answer = json!({"kind": "visits", "text": text, "offset": offset, "items": items, "more": more});
+                self.send_page(tab, answer);
+            }
+            PageMsg::RemoveVisits { ids } => {
+                if page != "history" {
+                    return;
+                }
+                if self.history.remove(&ids) > 0 {
+                    self.history_changed();
+                }
+            }
             PageMsg::Open { url, tab: new_tab } => {
                 if let Some(url) = resolve(&url, &[], "").filter(|u| is_web_url(u) || internal_page(u).is_some()) {
                     self.go(&url, new_tab);
@@ -1478,7 +1524,7 @@ impl App {
             PageMsg::UpdateFilters => self.start_filters(true),
             PageMsg::ClearHistory => {
                 self.history.clear();
-                let _ = self.history.save(&paths::history_file());
+                self.history_changed();
                 self.send_page(tab, json!({"kind": "history"}));
                 self.toast(tab, "Address suggestions cleared");
                 self.render();
@@ -1490,7 +1536,7 @@ impl App {
                         Some(t) => self.history.clear_since(t),
                         None => self.history.clear(),
                     }
-                    let _ = self.history.save(&paths::history_file());
+                    self.history_changed();
                 }
                 let kinds = win::ClearKinds { history, cookies, cache, passwords, autofill };
                 let proxy = self.proxy.clone();
@@ -1501,7 +1547,7 @@ impl App {
                 });
                 if started != Some(true) {
                     // an old browser engine: at least the address suggestions are gone
-                    self.send_page(tab, json!({"kind": "cleared", "ok": history, "history": self.history.len()}));
+                    self.send_page(tab, json!({"kind": "cleared", "ok": history, "history": self.history.page_count()}));
                     self.toast(tab, if history { "Only the history could be cleared on this version of Windows" } else { "This version of the browser engine can't clear that" });
                 }
                 self.render();

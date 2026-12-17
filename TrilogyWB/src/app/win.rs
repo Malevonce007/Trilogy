@@ -540,6 +540,7 @@ fn shortcut_for(key: u32, ctrl: bool, shift: bool, alt: bool) -> Option<Shortcut
         (true, true, false) if key == DELETE => Shortcut::ClearData,
         (true, true, false) if letter(b'N') => Shortcut::PrivateWindow,
         (true, false, false) if letter(b'J') => Shortcut::Downloads,
+        (true, false, false) if letter(b'H') => Shortcut::History,
         _ => return None,
     })
 }

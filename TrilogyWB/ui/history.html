@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>History</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/pages.css">
+</head>
+<body>
+<main>
+  <div class="row" style="margin-bottom:18px">
+    <h1 class="grow" style="margin:0">History</h1>
+    <input id="filter" type="search" placeholder="Search history" spellcheck="false">
+  </div>
+  <div class="row" id="tools" style="margin-bottom:18px">
+    <button id="clear-data">Clear browsing data</button>
+    <span class="grow"></span>
+    <span id="picked" class="muted hidden"></span>
+    <button id="unpick" class="quiet hidden">Cancel</button>
+    <button id="remove" class="hidden">Delete</button>
+  </div>
+  <div id="list"></div>
+  <div class="row hidden" id="more-row" style="justify-content:center;margin-top:12px"><button id="more" class="quiet">Show more</button></div>
+  <p id="empty" class="muted hidden">Pages you visit appear here.</p>
+  <p id="nothing" class="muted hidden">No pages match your search.</p>
+  <p id="private-note" class="muted hidden">This is a private window, so the pages you visit here aren't kept in the history.</p>
+</main>
+<script src="/ui/page-common.js"></script>
+<script src="/ui/history.js"></script>
+</body>
+</html>
