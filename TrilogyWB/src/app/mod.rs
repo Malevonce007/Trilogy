@@ -68,14 +68,9 @@ fn base_color(theme: &str) -> (u8, u8, u8, u8) {
 const SCHEME: &str = "twbapp";
 /// A tab you haven't looked at for this long is frozen: it uses no processor time.
 const SUSPEND_AFTER: Duration = Duration::from_secs(30);
-/// At most this many background tabs keep their page; the ones hidden longest beyond it are
-/// closed at the next check (their place in the strip stays, and they reload when clicked).
-const LIVE_BACKGROUND_TABS: usize = 2;
 /// The relay listens on this many ports, so the browser can keep more connections open at once
 /// (it allows 32 for each proxy).
 const RELAY_PORTS: usize = 4;
-/// After this long its page is closed to free its memory; it reloads when you click the tab.
-const DISCARD_AFTER: Duration = Duration::from_secs(2 * 60);
 /// Browser options that keep the browser lean: no background services, no sync, no crash
 /// reports, no translate or shopping helpers, and one page process per site.
 // Memory savers: pages share a process with their frames (no site isolation), one process per
@@ -767,7 +762,7 @@ impl App {
         } else {
             self.focus_active();
         }
-        if self.views.len() > LIVE_BACKGROUND_TABS + 1 {
+        if self.views.len() > self.live_background_tabs() + 1 {
             self.sleep_idle_tabs();
         }
         self.render();
@@ -1057,12 +1052,21 @@ impl App {
         }
     }
 
-    /// Freezes background tabs after a couple of minutes and closes their pages after a while,
-    /// unless they are playing sound. Their place in the tab strip stays.
+    /// At most this many background tabs keep their page; the ones hidden longest beyond it are
+    /// closed at the next check (their place in the strip stays, and they reload when clicked).
+    fn live_background_tabs(&self) -> usize {
+        config::live_background_tabs(self.settings.tab_sleep_minutes)
+    }
+
+    /// Freezes background tabs after 30 seconds and closes their pages after the time picked in
+    /// Settings, unless they are playing sound. Their place in the tab strip stays.
     fn sleep_idle_tabs(&mut self) {
         if !self.settings.save_memory {
             return;
         }
+        // after this long a tab's page is closed to free its memory; it reloads when clicked
+        let discard_after = Duration::from_secs(u64::from(self.settings.tab_sleep_minutes) * 60);
+        let live = self.live_background_tabs();
         let now = Instant::now();
         let active = self.list.active();
         let mut discard = Vec::new();
@@ -1075,7 +1079,7 @@ impl App {
                 continue;
             }
             let idle = now.duration_since(since);
-            if idle >= DISCARD_AFTER {
+            if idle >= discard_after {
                 discard.push(*id);
                 continue;
             }
@@ -1086,7 +1090,7 @@ impl App {
             }
         }
         kept.sort_by_key(|k| std::cmp::Reverse(k.1));
-        discard.extend(kept.iter().skip(LIVE_BACKGROUND_TABS).map(|(id, _)| *id));
+        discard.extend(kept.iter().skip(live).map(|(id, _)| *id));
         if discard.is_empty() {
             return;
         }
@@ -1335,6 +1339,7 @@ impl App {
                 "profiles": Profiles::load(&paths::profiles_file()).all(),
                 "themes": config::THEMES.iter().map(|(k, n)| json!({"id": k, "name": n})).collect::<Vec<_>>(),
                 "theme": self.theme(),
+                "sleepChoices": config::TAB_SLEEP_CHOICES,
                 "tor": self.tor.is_some(),
                 "private": paths::is_private(),
                 "defaultBrowser": self.default_browser_json(),

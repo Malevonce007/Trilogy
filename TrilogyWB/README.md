@@ -59,9 +59,12 @@ itself. Sign in once in TrilogyWB, and let it save the password when it offers.
 On by default (Settings → Tabs and memory):
 
 - A tab you haven't looked at for **30 seconds** is frozen: its scripts stop and it uses no processor time.
-- Only the **2** background tabs you looked at last keep their page. The others, and any tab not looked at
-  for **2 minutes**, have their page closed to free its memory. The tab stays in the strip (its icon is
+- After the time you pick (**2 minutes, 15 minutes, 1 hour, 4 hours or 10 hours**; 10 hours unless you
+  change it) a background tab's page is closed to free its memory. The tab stays in the strip (its icon is
   faded) and loads again when you click it.
+- With 2 minutes, only the **2** background tabs you looked at last keep their page. With a longer time, up
+  to **10** do, and the one hidden longest closes first. A longer time means more memory in use when many
+  tabs are open.
 - Tabs playing music or video are never put to sleep.
 - Hidden tabs are also told to use as little memory as possible, and tabs restored from last time only
   load when you open them.

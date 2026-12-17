@@ -39,6 +39,9 @@ pub struct Settings {
     pub show_bookmarks_bar: bool,
     /// Lets tabs in the background use less memory.
     pub save_memory: bool,
+    /// With Memory Saver on, how many minutes a background tab keeps its page before it is
+    /// closed (it reloads when clicked). One of [`TAB_SLEEP_CHOICES`].
+    pub tab_sleep_minutes: u32,
     /// Loads the extensions in the extensions folder (WebView2 extension support is limited).
     pub extensions: bool,
     /// Secure DNS (DNS over HTTPS). Always Cloudflare (1.1.1.1); kept so older settings files
@@ -67,6 +70,19 @@ pub const THEMES: &[(&str, &str)] = &[
     ("candy", "Pink"),
     ("mono", "Grey"),
 ];
+
+/// How long a background tab may keep its page, in minutes: (minutes, name shown).
+pub const TAB_SLEEP_CHOICES: &[(u32, &str)] = &[(2, "2 minutes"), (15, "15 minutes"), (60, "1 hour"), (240, "4 hours"), (600, "10 hours")];
+
+/// The Memory Saver timer a new or older settings file starts with: 10 hours.
+pub const DEFAULT_TAB_SLEEP_MINUTES: u32 = 600;
+
+/// How many background tabs may keep their page at once. With the shortest timer only the 2
+/// looked at last do, to save the most memory; with a longer one up to 10 do, so tabs you come
+/// back to stay loaded, while dozens of open tabs still can't fill up the memory.
+pub fn live_background_tabs(tab_sleep_minutes: u32) -> usize {
+    if tab_sleep_minutes <= 2 { 2 } else { 10 }
+}
 
 /// The secure DNS service TrilogyWB always uses: Cloudflare (1.1.1.1), over HTTPS.
 pub const CLOUDFLARE_DOH: &str = "https://cloudflare-dns.com/dns-query";
@@ -102,6 +118,7 @@ impl Default for Settings {
             default_browser: false,
             show_bookmarks_bar: true,
             save_memory: true,
+            tab_sleep_minutes: DEFAULT_TAB_SLEEP_MINUTES,
             extensions: false,
             dns: "cloudflare".into(),
             dns_custom: String::new(),
@@ -190,6 +207,9 @@ impl Settings {
     pub fn cleaned(mut self) -> Settings {
         if !THEMES.iter().any(|(t, _)| *t == self.theme) {
             self.theme = "aurora".into();
+        }
+        if !TAB_SLEEP_CHOICES.iter().any(|(m, _)| *m == self.tab_sleep_minutes) {
+            self.tab_sleep_minutes = DEFAULT_TAB_SLEEP_MINUTES;
         }
         self.tiles.retain(|t| is_web_url(&t.url));
         for t in &mut self.tiles {
@@ -416,6 +436,22 @@ mod tests {
         let before = k.restart_key();
         k.safe_browsing = true;
         assert_ne!(k.restart_key(), before);
+    }
+
+    #[test]
+    fn tab_sleep_timer_defaults_to_ten_hours_and_keeps_only_known_choices() {
+        assert_eq!(Settings::default().tab_sleep_minutes, 600);
+        // a settings file from before the timer existed gets 10 hours
+        let old: Settings = serde_json::from_str(r#"{"save_memory": true}"#).unwrap();
+        assert_eq!(old.cleaned().tab_sleep_minutes, 600);
+        let mut s = Settings::default();
+        s.tab_sleep_minutes = 15;
+        assert_eq!(s.cleaned().tab_sleep_minutes, 15);
+        let mut s = Settings::default();
+        s.tab_sleep_minutes = 7;
+        assert_eq!(s.cleaned().tab_sleep_minutes, 600);
+        assert_eq!(live_background_tabs(2), 2);
+        assert_eq!(live_background_tabs(600), 10);
     }
 
     #[test]

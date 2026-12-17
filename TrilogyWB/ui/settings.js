@@ -191,6 +191,7 @@ function fill(msg) {
   $('bar').checked = settings.show_bookmarks_bar;
   $('restore').checked = settings.restore_tabs;
   $('memory').checked = settings.save_memory;
+  renderSleep(msg.sleepChoices || []);
   $('ext-on').checked = settings.extensions;
   renderEngine();
   renderSearches();
@@ -247,6 +248,30 @@ function addProfile() {
 }
 $('profile-add').addEventListener('click', addProfile);
 $('profile-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') addProfile(); });
+// The Memory Saver timer: 2 minutes keeps only 2 background tabs loaded, longer keeps up to 10.
+function sleepNote() {
+  const short = settings.tab_sleep_minutes <= 2;
+  $('sleep-note').textContent = short
+    ? 'Only the 2 background tabs you looked at last keep their page. Uses the least memory.'
+    : 'Up to 10 background tabs keep their page. The longer the time, the more memory open tabs use.';
+  const on = $('memory').checked;
+  $('sleep-row').classList.toggle('off', !on);
+  $('sleep-after').disabled = !on;
+}
+function renderSleep(choices) {
+  const sel = $('sleep-after');
+  sel.textContent = '';
+  for (const [minutes, name] of choices) {
+    const o = document.createElement('option');
+    o.value = String(minutes);
+    o.textContent = name;
+    sel.appendChild(o);
+  }
+  sel.value = String(settings.tab_sleep_minutes);
+  sleepNote();
+}
+$('sleep-after').addEventListener('change', () => { settings.tab_sleep_minutes = Number($('sleep-after').value); sleepNote(); markDirty(); });
+$('memory').addEventListener('change', sleepNote);
 $('proxy').addEventListener('input', () => { settings.proxy = $('proxy').value.trim(); markDirty(); });
 $('engine').addEventListener('change', () => { settings.search_engine = $('engine').value; markDirty(); });
 for (const [id, key] of [['adblock', 'adblock'], ['bar', 'show_bookmarks_bar'], ['restore', 'restore_tabs'], ['memory', 'save_memory'], ['ext-on', 'extensions'], ['safe', 'safe_browsing']]) {

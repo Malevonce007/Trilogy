@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+- Memory Saver: pick how long a background tab keeps its page before it closes, from 2 minutes to 10 hours
+  (10 hours by default). With a longer time up to 10 background tabs stay loaded instead of 2. Tabs still
+  freeze after 30 seconds
+
 ## 1.0.7
 - Downloads, like Chrome's: a downloads button in the toolbar (shown once something is downloaded, with a
   ring that fills while files download) and a Downloads page (Ctrl+J) to open a file, show it in its folder,

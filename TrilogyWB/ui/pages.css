@@ -12,6 +12,9 @@ p { margin: 6px 0; }
 label.check { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; }
 label.check input { margin-top: 3px; accent-color: var(--accent); }
 label.check small { display: block; color: var(--muted); }
+#sleep-row { margin: 2px 0 4px 28px; }
+#sleep-row small { display: block; color: var(--muted); }
+#sleep-row.off { opacity: .5; }
 
 /* start page */
 body:not(.start) {

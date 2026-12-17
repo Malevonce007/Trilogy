@@ -111,7 +111,8 @@
   <h2 id="tabs">Tabs and memory</h2>
   <div class="card">
     <label class="check"><input type="checkbox" id="restore"><span>Reopen my tabs when TrilogyWB starts</span></label>
-    <label class="check"><input type="checkbox" id="memory"><span>Put background tabs to sleep (Memory Saver)<small>A tab you haven't looked at for 30 seconds is frozen. Only the 2 background tabs you looked at last keep their page; the others, and any tab unused for 2 minutes, close their page and reload when you click them. Tabs playing music or video are left alone.</small></span></label>
+    <label class="check"><input type="checkbox" id="memory"><span>Put background tabs to sleep (Memory Saver)<small>A tab you haven't looked at for 30 seconds is frozen, so it uses no processor time. After the time below its page is closed, and it reloads when you click it. Tabs playing music or video are left alone.</small></span></label>
+    <div class="row" id="sleep-row"><span class="grow">Close a background tab's page after<small class="block" id="sleep-note"></small></span><select id="sleep-after"></select></div>
   </div>
 
   <h2 id="extensions">Chrome extensions (experimental)</h2>
