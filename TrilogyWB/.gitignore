@@ -1,0 +1,14 @@
+# Rust
+target/
+**/*.rs.bk
+
+# Editor & system
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+*.log
+
+TrilogyWB.exe

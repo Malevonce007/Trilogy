@@ -1,0 +1,90 @@
+/* TrilogyWB's own look: dark surfaces tinted with the chosen colour, soft gradients and glow in that colour, and that colour as the accent. */
+:root {
+  --glow: 165, 148, 249; --glow2: 110, 168, 254;
+  /* each colour choice tints every surface with its own hue; --glow and --glow2 (r, g, b) light the soft gradients */
+  --base: #191523;     /* window and page background */
+  --panel: #231e31;    /* cards, the current tab */
+  --omni: #262136;     /* address bar */
+  --field: #2a243a;
+  --line: #38304f;
+  --fg: #ebe9f1;
+  --muted: #a099b8;
+  --select: #393151;
+  --hover: #2d273f;
+  --good: #6fcf8e;
+  --warn: #e8b84a;
+  --bad: #ef7d7d;
+  /* the accent (Violet) and the colour of text on it */
+  --accent: #a594f9;
+  --accent-fg: #15121f;
+  color-scheme: dark;
+}
+:root[data-theme="sunset"] {
+  --glow: 242, 153, 74; --glow2: 239, 110, 120;
+  --accent: #f2994a; --accent-fg: #1f1206; --fg: #f2ece9; --muted: #b8a499;
+  --base: #231a15; --panel: #32251d; --omni: #372820; --field: #3b2c23; --line: #503b2f; --hover: #402f26; --select: #523d30;
+}
+:root[data-theme="ocean"] {
+  --glow: 110, 168, 254; --glow2: 80, 205, 200;
+  --accent: #6ea8fe; --accent-fg: #0b1626; --fg: #e8ecf2; --muted: #99a6b8;
+  --base: #141b24; --panel: #1c2633; --omni: #1f2a37; --field: #222d3c; --line: #2e3d52; --hover: #253141; --select: #2f3f53;
+}
+:root[data-theme="forest"] {
+  --glow: 95, 207, 128; --glow2: 90, 190, 215;
+  --accent: #5fcf80; --accent-fg: #08180d; --fg: #eaf1ed; --muted: #99b8a8;
+  --base: #16221c; --panel: #202f28; --omni: #23342b; --field: #26392f; --line: #334c40; --hover: #293d33; --select: #344e41;
+}
+:root[data-theme="candy"] {
+  --glow: 242, 141, 189; --glow2: 165, 148, 249;
+  --accent: #f28dbd; --accent-fg: #22101a; --fg: #f1e9ed; --muted: #b899a8;
+  --base: #22161c; --panel: #301f28; --omni: #35222b; --field: #3a252f; --line: #4e3240; --hover: #3e2833; --select: #4f3341;
+}
+:root[data-theme="mono"] {
+  --glow: 196, 199, 207; --glow2: 140, 155, 185;
+  --accent: #c4c7cf; --accent-fg: #15161a; --fg: #ecedee; --muted: #a3a6ae;
+  --base: #1a1b1e; --panel: #25262a; --omni: #292a2e; --field: #2c2e32; --line: #3c3e44; --hover: #303136; --select: #3d3f45;
+}
+:root[data-theme="tor"] {
+  --glow: 180, 138, 232; --glow2: 110, 95, 225;
+  --accent: #b48ae8; --accent-fg: #170f22; --fg: #eee9f2; --muted: #ab99b8;
+  --base: #1d1523; --panel: #291d32; --omni: #2d2037; --field: #31233b; --line: #432f50; --hover: #352640; --select: #443052;
+}
+:root[data-theme="private"] {
+  --glow: 143, 184, 201; --glow2: 115, 140, 200;
+  --accent: #8fb8c9; --accent-fg: #0e181c; --fg: #eaeef0; --muted: #9aaeb6;
+  --base: #181e21; --panel: #212a2e; --omni: #242e32; --field: #283237; --line: #36444a; --hover: #2b363b; --select: #37454b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--base); color: var(--fg); font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button {
+  background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer;
+}
+button:hover { background: var(--hover); }
+button:active { background: var(--select); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; box-shadow: 0 2px 14px rgba(var(--glow), .3); }
+button.primary:hover { opacity: .9; }
+button.quiet { background: transparent; border-color: transparent; }
+button.quiet:hover { background: var(--hover); }
+button:disabled { opacity: .5; cursor: default; }
+input[type=text], input[type=url], input[type=search], select {
+  background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; outline: none; min-width: 0;
+}
+input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--glow), .14); }
+a { color: var(--fg); }
+.muted { color: var(--muted); }
+.icon { width: 16px; height: 16px; flex: none; }
+.letter {
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: var(--select); color: var(--fg); font-weight: 600; text-transform: uppercase;
+}
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel); color: var(--fg);
+  border: 1px solid var(--line); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+}
+.toast.show { opacity: 1; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--select); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }

@@ -73,6 +73,33 @@ jobs:
           name: TrilogyMD
           path: TrilogyMD/dist/TrilogyMD.exe
 
+  trilogywb:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: TrilogyWB
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo test --all-targets
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo build --release
+      - name: Smoke test, start TrilogyWB for 30 seconds and check it keeps running
+        shell: pwsh
+        run: |
+          $env:TRILOGYWB_HOME = "$env:RUNNER_TEMP\twb"
+          $p = Start-Process -FilePath target\release\TrilogyWB.exe -PassThru
+          Start-Sleep -Seconds 30
+          if ($p.HasExited) { throw "TrilogyWB closed by itself (exit code $($p.ExitCode))" }
+          Stop-Process -Id $p.Id
+          Get-ChildItem "$env:TRILOGYWB_HOME\filters" | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrilogyWB
+          path: TrilogyWB/target/release/TrilogyWB.exe
+
   # Tags like v1.5.0 (or a release made on GitHub with such a tag) get every .exe file attached.
   release:
     if: startsWith(github.ref, 'refs/tags/v')

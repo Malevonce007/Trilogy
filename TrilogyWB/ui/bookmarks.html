@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookmarks</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/pages.css">
+</head>
+<body>
+<main>
+  <div class="row" style="margin-bottom:18px">
+    <h1 class="grow" style="margin:0">Bookmarks</h1>
+    <input id="filter" type="search" placeholder="Find a bookmark" spellcheck="false">
+  </div>
+  <div class="row" style="margin-bottom:22px">
+    <button id="import-browsers">Import from Chrome and Edge</button>
+    <button id="import-file">Import a bookmarks file (.html)</button>
+  </div>
+  <div id="list"></div>
+  <p id="empty" class="muted hidden">No bookmarks yet. Press the star in the address bar, or import them from Chrome.</p>
+</main>
+<script src="/ui/page-common.js"></script>
+<script src="/ui/bookmarks.js"></script>
+</body>
+</html>

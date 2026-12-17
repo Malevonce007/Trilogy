@@ -1,0 +1,82 @@
+! Title: TrilogyWB built-in list
+! A small list that works from the very first start, before the full lists are downloaded.
+! Written for TrilogyWB. MIT License.
+!
+! Ad networks
+||doubleclick.net^
+||googlesyndication.com^
+||googleadservices.com^
+||googletagservices.com^
+||adservice.google.com^
+||pagead2.googlesyndication.com^
+||adnxs.com^
+||adsrvr.org^
+||amazon-adsystem.com^
+||criteo.com^
+||criteo.net^
+||taboola.com^
+||outbrain.com^
+||pubmatic.com^
+||rubiconproject.com^
+||openx.net^
+||casalemedia.com^
+||adform.net^
+||smartadserver.com^
+||yieldmo.com^
+||media.net^
+||moatads.com^
+||mgid.com^
+||revcontent.com^
+||zedo.com^
+||adcolony.com^
+||applovin.com^
+||inmobi.com^
+||adskeeper.com^
+||a-ads.com^
+||adcash.com^
+||adsterra.com^
+||exoclick.com^
+||juicyads.com^
+||trafficjunky.net^
+||propellerads.com^
+||popads.net^
+||popcash.net^
+||onclickads.net^
+||hilltopads.net^
+||clickadu.com^
+||adskeeper.co.uk^
+||ad.gt^
+||teads.tv^
+||sharethrough.com^
+||33across.com^
+||indexww.com^
+||bidswitch.net^
+||spotxchange.com^
+||springserve.com^
+! Trackers
+||google-analytics.com^$third-party
+||scorecardresearch.com^
+||quantserve.com^
+||hotjar.com^$third-party
+||connect.facebook.net^$third-party
+||bat.bing.com^$third-party
+||ads.linkedin.com^
+||analytics.tiktok.com^
+! YouTube ad pings
+||youtube.com/api/stats/ads^
+||youtube.com/pagead/
+||youtube.com/ptracking^
+||youtube.com/get_midroll_
+||youtube.com/api/stats/qoe?*adformat=
+! Common ad boxes
+##ins.adsbygoogle
+##.adsbygoogle
+##[id^="google_ads_iframe"]
+##[id^="div-gpt-ad"]
+##.ad-banner
+##.ad-container
+##.adsbox
+##.advertisement
+##.sponsored-ad
+##.taboola
+##.OUTBRAIN

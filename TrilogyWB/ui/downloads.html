@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Downloads</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/pages.css">
+</head>
+<body>
+<main>
+  <div class="row" style="margin-bottom:18px">
+    <h1 class="grow" style="margin:0">Downloads</h1>
+    <input id="filter" type="search" placeholder="Search downloads" spellcheck="false">
+  </div>
+  <div class="row" style="margin-bottom:18px">
+    <button id="open-folder">Open Downloads folder</button>
+    <button id="clear" class="quiet">Clear all</button>
+  </div>
+  <div id="list"></div>
+  <p id="empty" class="muted hidden">Files you download appear here.</p>
+  <p id="private-note" class="muted hidden">This window forgets this list when it closes. The files stay in your Downloads folder.</p>
+</main>
+<script src="/ui/page-common.js"></script>
+<script src="/ui/downloads.js"></script>
+</body>
+</html>

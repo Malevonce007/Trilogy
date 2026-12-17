@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/pages.css">
+</head>
+<body>
+<main>
+  <h1>Settings</h1>
+
+  <h2 id="look">Look</h2>
+  <div class="card">
+    <div class="row"><span class="grow">Accent colour</span></div>
+    <div class="themes" id="theme-list"></div>
+  </div>
+
+  <section id="default-section">
+  <h2 id="default">Default browser</h2>
+  <div class="card">
+    <p>Make TrilogyWB the browser Windows uses, so links you open in other apps (chat, mail, documents) open here instead of in Chrome or Edge. Each link opens in a new tab of the window that is already open, and onion links open in a Tor window.</p>
+    <p class="muted">Windows asks you to pick TrilogyWB yourself: the button opens that page. Some links from Windows itself, like web results in Start search, may still go to Edge if Windows doesn't let you change them.</p>
+    <div class="row" style="margin-top:8px"><button id="make-default" class="primary">Make TrilogyWB the default browser</button><span id="default-state" class="muted"></span></div>
+  </div>
+  </section>
+
+  <h2 id="search">Search</h2>
+  <div class="card">
+    <div class="row"><span class="grow">Search with this when you type words in the address bar</span><select id="engine"></select></div>
+    <p class="muted">Quick searches are the buttons on the start page. Their keyword also works in the address bar, like <b>yt relaxing music</b>. Put <b>{q}</b> where the search words go.</p>
+    <div class="list" id="searches"></div>
+    <div class="row" style="margin-top:8px"><button id="add-search">Add a quick search</button><button id="reset-search" class="quiet">Reset to the defaults</button></div>
+  </div>
+
+  <h2 id="ads">Ads and trackers</h2>
+  <div class="card">
+    <label class="check"><input type="checkbox" id="adblock"><span>Block ads and trackers<small>Uses EasyList, EasyPrivacy, uBlock filters, ABPindo and Peter Lowe's list, updated every few days. YouTube video ads are skipped where possible.</small></span></label>
+    <div class="row"><span class="grow" id="filter-status">Loading…</span><button id="update-filters">Update lists now</button></div>
+    <p class="muted" style="margin-top:12px">Sites where ads are allowed (use the shield in the address bar to change this per site):</p>
+    <div class="list" id="allowed"></div>
+  </div>
+
+  <h2 id="profiles">Profiles</h2>
+  <div class="card">
+    <p>Each profile has its own sign-ins, bookmarks, settings and tabs, so you can use a different Google account in each one. A profile opens in its own window.</p>
+    <p class="muted" id="profile-now"></p>
+    <div class="list" id="profile-list"></div>
+    <div class="row" style="margin-top:8px"><input id="profile-name" class="grow" type="text" maxlength="30" placeholder="Name for a new profile, like Work"><button id="profile-add" class="primary">Add profile</button></div>
+    <p class="muted">To sign in, switch or add a Google account in this window, click the round profile button at the top right.</p>
+  </div>
+
+  <h2 id="accounts">Accounts and passwords</h2>
+  <div class="card">
+    <p>Sign in to a site once and TrilogyWB keeps you signed in, like Chrome. Your sign-ins are kept only on this computer, in TrilogyWB's own folder.</p>
+    <p class="muted">When you sign in, TrilogyWB offers to save the password and fills it in next time. Passwords saved in Chrome aren't copied over: sign in once here, or use your password manager's website.</p>
+  </div>
+
+  <h2 id="clear">Clear browsing data</h2>
+  <div class="card">
+    <div class="row"><span class="grow">Time range</span><select id="clear-range">
+      <option value="hour">Last hour</option>
+      <option value="day">Last 24 hours</option>
+      <option value="week">Last 7 days</option>
+      <option value="month">Last 4 weeks</option>
+      <option value="all" selected>All time</option>
+    </select></div>
+    <label class="check"><input type="checkbox" id="clear-history" checked><span>Browsing history<small id="history-count">The sites the address bar suggests, and your download list.</small></span></label>
+    <label class="check"><input type="checkbox" id="clear-cookies"><span>Cookies and other site data<small>Signs you out of most sites, your Google accounts included.</small></span></label>
+    <label class="check"><input type="checkbox" id="clear-cache" checked><span>Cached images and files<small>Frees up space. Some sites may load a little slower the next time you visit.</small></span></label>
+    <label class="check"><input type="checkbox" id="clear-passwords"><span>Saved passwords</span></label>
+    <label class="check"><input type="checkbox" id="clear-autofill"><span>Autofill form data<small>Names, addresses and other things you typed into forms.</small></span></label>
+    <div class="row"><span class="grow muted" id="clear-result">Shortcut: Ctrl+Shift+Delete</span><button id="clear-data" class="primary">Clear data</button></div>
+  </div>
+
+  <h2 id="dns">Proxy</h2>
+  <div class="card">
+    <div class="row"><span>Proxy</span><input id="proxy" class="grow" type="text" spellcheck="false" placeholder="socks5://127.0.0.1:1080"></div>
+    <p class="muted">For a VPN or proxy app on this computer that gives you an address, like socks5://127.0.0.1:1080 or http://127.0.0.1:8080. A VPN app that covers the whole computer needs nothing here. Leave it empty for no proxy. Needs a restart.</p>
+    <div class="row hidden" id="dns-pending"><span class="grow">Restart TrilogyWB to use the new proxy.</span><button id="dns-restart" class="primary">Restart TrilogyWB</button></div>
+  </div>
+
+  <h2 id="private-window">Private window</h2>
+  <div class="card">
+    <p>A private window keeps nothing: history, cookies, sign-ins, cache and the downloads list are wiped when it closes, and it never sees the sign-ins of your normal windows. It blocks trackers on the strictest setting, switches off WebRTC, location, camera, microphone and other requests, and evens out some details sites use to recognise a computer. It connects like a normal window, so it stays fast.</p>
+    <p class="muted">Sites can still recognise this browser in other ways, and sites and your internet provider still see your IP address. To hide your IP address, use a Tor window.</p>
+    <div class="row" style="margin-top:8px"><button id="private-open" class="primary">Open a private window</button><span class="muted">Ctrl+Shift+N</span></div>
+  </div>
+
+  <h2 id="tor">Tor</h2>
+  <div class="card">
+    <p>A Tor window sends everything through the Tor network, so sites see a Tor address instead of yours. It keeps nothing: no history, no sign-ins, no cache, wiped when you close it. WebRTC, location, camera, microphone and other leaks are switched off, the time zone shows as UTC and JavaScript runs without its fast compiler. The first time, TrilogyWB downloads Tor from torproject.org and checks it.</p>
+    <p class="muted">It is private, but not as hard to recognise as the official Tor Browser, which makes every user look the same. For the strongest anonymity, use the official Tor Browser.</p>
+    <div class="row" style="margin-top:8px"><button id="tor-open" class="primary">Open a Tor window</button><button id="tor-browser">Official Tor Browser</button></div>
+  </div>
+
+  <h2 id="safety">Safety warnings</h2>
+  <div class="card">
+    <label class="check"><input type="checkbox" id="safe"><span>Warn me about dangerous sites and downloads (Microsoft SmartScreen)<small>Off: TrilogyWB doesn't check the sites you open against Microsoft's list of scam and malware sites, so it won't warn you before one opens. Turn it on to get those warnings back. Needs a restart.</small></span></label>
+    <p class="muted">A site whose security certificate is broken or fake still shows a warning page, because someone may be reading what you send to it. Choose Advanced on that page to open the site anyway.</p>
+  </div>
+
+  <h2 id="bookmarks">Bookmarks</h2>
+  <div class="card">
+    <label class="check"><input type="checkbox" id="bar"><span>Show the bookmarks bar</span></label>
+    <div class="row"><button id="import-browsers">Import from other browsers</button><button id="import-file">Import a bookmarks file (.html)</button><button id="open-bookmarks" class="quiet">See all bookmarks</button></div>
+    <p class="muted">The first button copies bookmarks from Chrome, Edge, Firefox, Opera, Opera GX, Brave, Vivaldi, Yandex and Chromium on this computer. From another computer, export them from that browser as an HTML file and use the second button.</p>
+  </div>
+
+  <h2 id="tabs">Tabs and memory</h2>
+  <div class="card">
+    <label class="check"><input type="checkbox" id="restore"><span>Reopen my tabs when TrilogyWB starts</span></label>
+    <label class="check"><input type="checkbox" id="memory"><span>Put background tabs to sleep (Memory Saver)<small>A tab you haven't looked at for 30 seconds is frozen. Only the 2 background tabs you looked at last keep their page; the others, and any tab unused for 2 minutes, close their page and reload when you click them. Tabs playing music or video are left alone.</small></span></label>
+  </div>
+
+  <h2 id="extensions">Chrome extensions (experimental)</h2>
+  <div class="card">
+    <label class="check"><input type="checkbox" id="ext-on"><span>Load extensions<small>TrilogyWB supports only part of what Chrome extensions do. Extensions that change pages (like Return YouTube Dislike or Dark Reader) may work. Toolbar buttons and pop-up windows don't show. Needs a restart.</small></span></label>
+    <div id="ext-list"></div>
+    <div class="row" style="margin-top:8px"><button id="scan">Find my Chrome extensions</button><button id="restart" class="hidden">Restart TrilogyWB</button></div>
+    <div id="scan-list" class="hidden">
+      <p class="muted">Tick the ones to copy into TrilogyWB:</p>
+      <div id="found"></div>
+      <div class="row"><button id="add-ext" class="primary">Copy the ticked extensions</button></div>
+    </div>
+  </div>
+
+  <h2>About</h2>
+  <div class="card">
+    <p id="about">TrilogyWB</p>
+    <p class="muted" id="data-dir"></p>
+    <p class="muted">Keys: Ctrl+T new tab, Ctrl+W close tab, Ctrl+Shift+T reopen a closed tab, Ctrl+Tab next tab, Ctrl+L address bar, Ctrl+D bookmark, Ctrl+F find, F11 full screen, Ctrl+Shift+N private window, Ctrl+Shift+Delete clear browsing data, Ctrl + mouse wheel zoom.</p>
+  </div>
+
+  <div id="save-bar"><span class="muted grow" id="dirty"></span><button id="save" class="primary">Save</button></div>
+</main>
+<script src="/ui/page-common.js"></script>
+<script src="/ui/settings.js"></script>
+</body>
+</html>

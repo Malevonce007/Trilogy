@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New tab</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/pages.css">
+</head>
+<body class="start">
+<main>
+  <div class="brand"><img src="/ui/emblem.png" alt=""><span>TrilogyWB</span></div>
+  <p class="tagline" id="tagline">Light, fast, no ads</p>
+  <form id="search-form" autocomplete="off">
+    <select id="engine" title="Search engine"></select>
+    <input id="search" type="text" spellcheck="false" placeholder="Search or type a web address">
+    <button id="go" type="submit" title="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </form>
+  <section id="private-panel" class="hidden">
+    <div class="top"><span class="mask"></span><div class="grow"><strong>Private window</strong><div class="muted">Nothing here is kept after you close this window.</div></div></div>
+    <small>History, cookies, sign-ins, cache and downloads list are wiped when the window closes. Trackers are blocked on the strictest setting, ads are blocked, WebRTC, location, camera and microphone are off, and some details sites use to recognise a computer are evened out. Sites can still recognise this browser in other ways, and they and your internet provider can still see your IP address. To hide your IP address, use a Tor window.</small>
+  </section>
+  <section id="tor-panel" class="hidden">
+    <div class="top"><span class="onion"></span><div class="grow"><strong>Tor window</strong><div id="tor-state">Starting Tor…</div></div><button id="tor-new" title="Close this window's pages and start again with new Tor circuits">New identity</button></div>
+    <div class="meter"><i id="tor-meter"></i></div>
+    <div class="row"><span>Connect with</span><select id="tor-bridge" title="A bridge helps where Tor itself is blocked"></select><span class="grow"></span><button id="tor-official" class="quiet">Official Tor Browser</button></div>
+    <small>Everything here goes through Tor and is wiped when this window closes. WebRTC, location, camera and microphone are off. This window is private, but the official Tor Browser hides who you are better, because it makes every user look the same. Use it when anonymity really matters.</small>
+  </section>
+  <div id="quick"></div>
+  <div id="tiles"></div>
+  <div id="add-row"></div>
+  <div id="edit-row">
+    <button id="edit" class="quiet">Edit shortcuts</button>
+    <button id="done" class="hidden">Done</button>
+  </div>
+</main>
+<dialog id="tile-dialog">
+  <form id="tile-form" method="dialog">
+    <strong>Add a shortcut</strong>
+    <input id="tile-name" type="text" placeholder="Name, like YouTube" maxlength="40">
+    <input id="tile-url" type="text" placeholder="Address, like youtube.com" spellcheck="false">
+    <div class="row">
+      <button type="button" id="tile-cancel">Cancel</button>
+      <button type="submit" class="primary">Add</button>
+    </div>
+  </form>
+</dialog>
+<script src="/ui/page-common.js"></script>
+<script src="/ui/start.js"></script>
+</body>
+</html>

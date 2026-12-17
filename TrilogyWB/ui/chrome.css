@@ -1,0 +1,85 @@
+/* Tab strip and toolbar: rounded tabs on a dark strip lit softly in the chosen colour, and a simple address bar. */
+html, body { height: 100%; overflow: hidden; user-select: none; }
+body { background: radial-gradient(ellipse 60% 120px at 20% -40px, rgba(var(--glow), .16), transparent 75%), radial-gradient(ellipse 50% 100px at 90% -40px, rgba(var(--glow2), .10), transparent 75%), var(--base); }
+#strip { height: 38px; display: flex; align-items: center; padding: 0 8px; gap: 4px; }
+#tabs { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; overflow: hidden; height: 100%; }
+.tab {
+  height: 30px; flex: 0 1 220px; min-width: 44px; display: flex; align-items: center; gap: 8px; padding: 0 5px 0 10px;
+  border-radius: 8px; color: var(--muted); cursor: default; position: relative; background: transparent;
+}
+.tab:hover { background: var(--hover); color: var(--fg); }
+.tab.asleep .fav, .tab.asleep .icon, .tab.asleep .letter { opacity: .45; }
+.tab.active { color: var(--fg); background: linear-gradient(180deg, rgba(var(--glow), .10), transparent 70%), var(--panel); box-shadow: 0 1px 2px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(var(--glow), .35); }
+.tab + .tab:not(.active):not(:hover)::before {
+  content: ""; position: absolute; left: -3px; top: 8px; bottom: 8px; width: 1px; background: var(--line);
+}
+.tab.active + .tab::before, .tab:hover + .tab::before { display: none; }
+.tab .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; }
+.tab .fav, .tab .spin { width: 16px; height: 16px; flex: none; border-radius: 3px; }
+.tab .spin { border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tab .audio { width: 18px; height: 18px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 4px; color: var(--muted); }
+.tab .audio:hover { background: var(--select); color: var(--fg); }
+.tab .close {
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; flex: none;
+  display: flex; align-items: center; justify-content: center; color: var(--muted);
+}
+.tab .close:hover { background: var(--select); color: var(--fg); }
+.tab.narrow .title, .tab.narrow .close { display: none; }
+.tab.narrow.active .close { display: flex; }
+.tab.dragging { opacity: .5; }
+#newtab {
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; font-size: 20px; line-height: 1; flex: none;
+  background: transparent; color: var(--muted); font-weight: 300;
+}
+#newtab:hover { background: var(--hover); color: var(--fg); }
+
+#toolbar { height: 42px; display: flex; align-items: center; gap: 2px; padding: 0 8px 4px; }
+#toolbar > button, #nav button {
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  display: flex; align-items: center; justify-content: center; color: var(--fg); flex: none;
+}
+#toolbar > button:hover, #nav button:hover { background: var(--hover); }
+#toolbar > button:disabled, #nav button:disabled { color: var(--line); background: transparent; }
+#toolbar svg { width: 18px; height: 18px; }
+#toolbar > button[hidden] { display: none; }
+#downloads #dl-ring { opacity: 0; transition: stroke-dasharray .4s; }
+#downloads.active { color: var(--accent); }
+#downloads.active #dl-ring { opacity: 1; }
+#nav { display: flex; gap: 2px; }
+form { flex: 1; min-width: 0; margin: 0 6px; }
+#addr {
+  height: 32px; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 12px; border-radius: 8px;
+  background: var(--omni); border: 1px solid transparent;
+}
+#addr:hover { background: var(--field); }
+#addr:focus-within { background: var(--base); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--glow), .14), 0 0 18px rgba(var(--glow), .18); }
+#address { flex: 1; min-width: 0; background: transparent; border: 0; padding: 0; outline: none; font-size: 13.5px; }
+#address::placeholder { color: var(--muted); }
+#addr button { height: 24px; border: 0; background: transparent; border-radius: 4px; padding: 0 7px; display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
+#addr button:hover { background: var(--select); color: var(--fg); }
+#addr button svg { width: 16px; height: 16px; }
+#shield.on { color: var(--good); }
+#shield.allowed { color: var(--warn); }
+#star.on { color: var(--accent); }
+#star.on svg path { fill: currentColor; }
+
+#bar { height: 28px; display: none; align-items: center; gap: 2px; padding: 0 8px 2px; overflow: hidden; }
+#bar.show { display: flex; }
+#bar button { height: 24px; border: 0; background: transparent; border-radius: 4px; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; max-width: 180px; flex: none; }
+#bar button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#bar button:hover { background: var(--hover); }
+#bar .letter { width: 16px; height: 16px; font-size: 10px; }
+
+#profile-letter { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 11.5px; font-weight: 600; }
+#toolbar > #tor { width: auto; padding: 0 8px; gap: 5px; font-size: 12px; color: var(--muted); }
+#toolbar > #tor:hover { color: var(--fg); }
+#toolbar > #tor svg { width: 16px; height: 16px; }
+body.tor #toolbar > #tor { color: var(--accent); }
+body.tor #profile, body.private #profile { display: none; }
+#toolbar > #private { width: auto; padding: 0 8px; gap: 5px; font-size: 12px; color: var(--muted); }
+#toolbar > #private:hover { color: var(--fg); }
+#toolbar > #private svg { width: 16px; height: 16px; }
+body.private #toolbar > #private { color: var(--accent); }
+body.tor #toolbar > #private { display: none; }
+#tor .pct { opacity: .85; }

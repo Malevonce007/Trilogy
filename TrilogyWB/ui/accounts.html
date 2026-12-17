@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Google accounts</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/pages.css">
+</head>
+<body>
+<main>
+  <h1>Google accounts</h1>
+  <div class="card">
+    <h2 style="margin-top:0" id="here-title">In this window</h2>
+    <div class="acct-buttons">
+      <button class="primary" data-google="signin">Sign in to Google</button>
+      <button data-google="switch">Switch Google account</button>
+      <button data-google="add">Add another Google account</button>
+      <button data-google="manage">Manage your Google account</button>
+    </div>
+    <p class="muted">You sign in on Google's own page. TrilogyWB never sees or keeps your password; Google keeps you signed in on this computer.</p>
+    <p class="muted hidden" id="private-note">This is a private window: the sign-in is forgotten when the window closes.</p>
+  </div>
+
+  <div id="profiles-part">
+    <h2>Profiles</h2>
+    <div class="card">
+      <p>Want each Google account kept apart, with its own bookmarks and tabs? Give it a profile. Each profile opens in its own window.</p>
+      <div class="list" id="profile-list"></div>
+      <div class="row" style="margin-top:10px"><input id="profile-name" class="grow" type="text" maxlength="30" placeholder="Name for a new profile, like Work"><button id="profile-add" class="primary">Add profile</button></div>
+    </div>
+  </div>
+</main>
+<script src="/ui/page-common.js"></script>
+<script src="/ui/accounts.js"></script>
+</body>
+</html>
