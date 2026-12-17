@@ -313,7 +313,7 @@ def scan(roots: Iterable[os.PathLike | str], env: Mapping[str, str] | None = Non
         if why:
             res.errors.append(f"{root}: {why}")
             continue
-        real_root = Path(_norm(root))
+        real_root = Path(os.path.realpath(root))   # keeps the case for display
         # (folder, depth, project it belongs to)
         stack: list[tuple[str, int, str | None]] = [(str(real_root), 0, None)]
         while stack:

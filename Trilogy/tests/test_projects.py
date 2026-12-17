@@ -31,7 +31,8 @@ def link_or_skip(test, src, dst, is_dir=False):
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
-        self.base = Path(self._tmp.name)
+        # long names, like the paths a scan reports (the Windows temp folder can be an 8.3 name)
+        self.base = Path(os.path.realpath(self._tmp.name))
         self.home = self.base / "Users" / "max"
         self.code = self.home / "code"
         self.code.mkdir(parents=True)
