@@ -1,6 +1,6 @@
 [package]
 name = "trilogywb"
-version = "1.0.10"
+version = "1.0.11"
 edition = "2024"
 description = "A light web browser for Windows, made for watching and everyday browsing, with ads blocked."
 license = "MIT"
@@ -37,6 +37,7 @@ windows = { version = "0.62", features = [
     "Win32_System_LibraryLoader",
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Kernel",
+    "Win32_System_Threading",
     "Win32_Storage_FileSystem",
     "Win32_System_Registry",
     "Win32_UI_Shell",

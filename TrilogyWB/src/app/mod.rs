@@ -69,6 +69,10 @@ fn base_color(theme: &str) -> (u8, u8, u8, u8) {
 const SCHEME: &str = "twbapp";
 /// A tab you haven't looked at for this long is frozen: it uses no processor time.
 const SUSPEND_AFTER: Duration = Duration::from_secs(30);
+/// After the window has been minimized this long, only a few background tabs keep their page.
+const MINIMIZED_TRIM: Duration = Duration::from_secs(5 * 60);
+/// How many background tabs keep their page then (tabs playing sound always do).
+const MINIMIZED_LIVE_TABS: usize = 2;
 /// The relay listens on this many ports, so the browser can keep more connections open at once
 /// (it allows 32 for each proxy).
 const RELAY_PORTS: usize = 4;
@@ -195,6 +199,10 @@ struct App {
     exit: bool,
     /// Whether the window was minimized when we last looked.
     minimized: bool,
+    /// Since when the window has been minimized.
+    minimized_at: Option<Instant>,
+    /// The tab in view was hidden so it could be frozen while the window is minimized.
+    hid_for_minimize: bool,
     /// The network settings the browser started with (a change needs a restart).
     net_running: String,
     /// TrilogyWB's own connection relay, when secure DNS or unblocking is on.
@@ -407,6 +415,8 @@ fn run() {
         last_render: String::new(),
         exit: false,
         minimized: false,
+        minimized_at: None,
+        hid_for_minimize: false,
         net_running: settings.restart_key(),
         relay,
         revived: HashMap::new(),
@@ -630,8 +640,8 @@ impl App {
         }
     }
 
-    /// When the window is minimized every page is asked to give back memory (pages playing sound
-    /// are left alone); the tab in view goes back to normal when the window comes back.
+    /// When the window is minimized every page is asked to give back memory and is frozen (pages
+    /// playing sound are left alone); the tab in view goes back to normal when the window comes back.
     fn on_minimized_changed(&mut self) {
         let minimized = self.window.is_minimized();
         if minimized == self.minimized {
@@ -647,6 +657,53 @@ impl App {
                 let _ = tab.view.set_memory_usage_level(MemoryUsageLevel::Normal);
             }
         }
+        self.minimized_at = minimized.then(Instant::now);
+        if minimized {
+            self.sleep_on_minimize();
+        } else {
+            self.wake_from_minimize();
+        }
+    }
+
+    /// The window was minimized: every page that isn't playing sound or loading is frozen at once
+    /// (the tab in view too), the suggestions box is closed, and Windows is asked to page out
+    /// TrilogyWB's own memory.
+    fn sleep_on_minimize(&mut self) {
+        self.drop_suggestions();
+        if self.settings.save_memory {
+            let active = self.list.active();
+            let ids: Vec<u32> = self.views.keys().copied().filter(|id| !self.list.get(*id).map(|t| t.audio || t.loading).unwrap_or(true)).collect();
+            for id in ids {
+                let Some(tab) = self.views.get_mut(&id) else { continue };
+                if Some(id) == active {
+                    // a page can only be frozen while it is hidden
+                    let _ = tab.view.set_visible(false);
+                    self.hid_for_minimize = true;
+                }
+                if !tab.suspended {
+                    win::try_suspend(&tab.view);
+                    tab.suspended = true;
+                }
+            }
+        }
+        win::trim_memory();
+    }
+
+    /// The window is back: the tab in view wakes up.
+    fn wake_from_minimize(&mut self) {
+        let hid = std::mem::take(&mut self.hid_for_minimize);
+        let Some(id) = self.list.active() else { return };
+        let bounds = self.content_rect();
+        if let Some(tab) = self.views.get_mut(&id) {
+            if std::mem::take(&mut tab.suspended) {
+                win::resume(&tab.view);
+            }
+            if hid {
+                let _ = tab.view.set_bounds(bounds);
+                let _ = tab.view.set_visible(true);
+            }
+        }
+        self.focus_active();
     }
 
     fn layout(&mut self) {
@@ -1097,7 +1154,10 @@ impl App {
         }
         // after this long a tab's page is closed to free its memory; it reloads when clicked
         let discard_after = Duration::from_secs(u64::from(self.settings.tab_sleep_minutes) * 60);
-        let live = self.live_background_tabs();
+        let mut live = self.live_background_tabs();
+        if self.minimized_at.is_some_and(|t| t.elapsed() >= MINIMIZED_TRIM) {
+            live = live.min(MINIMIZED_LIVE_TABS);
+        }
         let now = Instant::now();
         let active = self.list.active();
         let mut discard = Vec::new();

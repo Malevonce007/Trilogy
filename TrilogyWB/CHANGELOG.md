@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.11
+- Less memory in the background: when the window is minimized, every page that isn't playing sound is
+  frozen at once (the tab in view too), the suggestions box is closed, and TrilogyWB's own memory is paged
+  out. After 5 minutes minimized, only the 2 background tabs looked at last keep their page; the others
+  close and pick up where they were when clicked. The tab timer in Settings still applies on top of this
+
 ## 1.0.10
 - History page, like Chrome's (Ctrl+H, or the clock button in the toolbar): the pages you visited, newest
   first and grouped by day, with their time and site. Search it, show more from one site, delete pages one

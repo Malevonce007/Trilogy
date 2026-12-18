@@ -619,6 +619,15 @@ pub fn resume(view: &WebView) {
     }
 }
 
+/// Asks Windows to page out TrilogyWB's own memory (the program itself, not the pages); what is
+/// used again comes back by itself.
+pub fn trim_memory() {
+    use windows::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
+    unsafe {
+        let _ = SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
+    }
+}
+
 pub fn set_muted(view: &WebView, muted: bool) {
     if let Ok(w8) = view.webview().cast::<ICoreWebView2_8>() {
         unsafe {

@@ -68,7 +68,12 @@ On by default (Settings → Tabs and memory):
 - Tabs playing music or video are never put to sleep.
 - Hidden tabs are also told to use as little memory as possible, and tabs restored from last time only
   load when you open them.
-- When the window is minimized, every page that isn't playing sound is told to give back memory.
+- When the window is minimized, every page that isn't playing sound or loading is frozen at once and told
+  to give back memory (the tab in view too, it wakes when the window comes back), the suggestions box is
+  closed, and TrilogyWB's own memory is paged out.
+- After **5 minutes** minimized, only the **2** background tabs you looked at last keep their page,
+  whatever timer you picked; the others close and, when clicked, load again where you were (video time
+  and scroll position). The timer still closes any background tab that reaches it.
 
 Always on, whatever the setting:
 

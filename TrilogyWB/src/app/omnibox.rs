@@ -240,6 +240,13 @@ impl App {
         }
     }
 
+    /// Closes the suggestions box's page to free its memory; it is made again when needed.
+    pub(super) fn drop_suggestions(&mut self) {
+        self.hide_suggestions();
+        self.suggest.view = None;
+        self.suggest.ready = false;
+    }
+
     pub(super) fn hide_suggestions(&mut self) {
         let s = &mut self.suggest;
         let was_open = s.open;
