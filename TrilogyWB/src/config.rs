@@ -63,6 +63,9 @@ pub struct Settings {
     pub live_suggestions: bool,
     /// The colours of TrilogyWB's own look (one of [`THEMES`]).
     pub theme: String,
+    /// How downloads are made: `chrome` (the browser's own downloader), `fast` (several
+    /// connections at once, and going on after a restart) or `idm` (Internet Download Manager).
+    pub download_with: String,
 }
 
 /// The colour themes: (name used in settings, name shown).
@@ -131,6 +134,7 @@ impl Default for Settings {
             safe_browsing: false,
             live_suggestions: true,
             theme: "aurora".into(),
+            download_with: "chrome".into(),
         }
     }
 }
@@ -210,6 +214,9 @@ impl Settings {
 
     /// Drops tiles and searches that aren't web addresses, trims names, keeps keywords unique.
     pub fn cleaned(mut self) -> Settings {
+        if !matches!(self.download_with.as_str(), "chrome" | "fast" | "idm") {
+            self.download_with = "chrome".into();
+        }
         if !THEMES.iter().any(|(t, _)| *t == self.theme) {
             self.theme = "aurora".into();
         }
@@ -543,5 +550,21 @@ mod tests {
         assert_eq!(s.tabs.len(), 2);
         assert_eq!(s.active, 0);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod download_with_tests {
+    use super::*;
+
+    #[test]
+    fn download_with_is_one_of_three() {
+        assert_eq!(Settings::default().download_with, "chrome");
+        let old: Settings = serde_json::from_str(r#"{"save_memory": true}"#).unwrap();
+        assert_eq!(old.download_with, "chrome");
+        for (given, kept) in [("fast", "fast"), ("idm", "idm"), ("chrome", "chrome"), ("x", "chrome"), ("", "chrome")] {
+            let s = Settings { download_with: given.into(), ..Settings::default() }.cleaned();
+            assert_eq!(s.download_with, kept);
+        }
     }
 }

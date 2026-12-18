@@ -10,6 +10,7 @@ pub mod config;
 pub mod dns;
 pub mod downloads;
 pub mod extensions;
+pub mod fastdl;
 pub mod history;
 pub mod internal;
 pub mod launch;

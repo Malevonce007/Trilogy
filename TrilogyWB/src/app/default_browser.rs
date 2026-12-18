@@ -112,7 +112,7 @@ fn set_string(key: &str, name: &str, value: &str) -> Result<(), u32> {
     if written == ERROR_SUCCESS { Ok(()) } else { Err(written.0) }
 }
 
-fn get_string(root: HKEY, key: &str, name: &str) -> Option<String> {
+pub(super) fn get_string(root: HKEY, key: &str, name: &str) -> Option<String> {
     let mut buf = [0u16; 260];
     let mut size = (buf.len() * 2) as u32;
     let read = unsafe {

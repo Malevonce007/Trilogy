@@ -45,6 +45,9 @@ pub struct Download {
     /// When it started, in seconds since 1970.
     #[serde(default)]
     pub started: u64,
+    /// Fetched by TrilogyWB itself over several connections; it can go on after a restart.
+    #[serde(default)]
+    pub fast: bool,
 }
 
 /// The toolbar button: how many files are downloading and how far they got together.
@@ -66,11 +69,13 @@ pub struct Downloads {
 
 impl Downloads {
     /// Reads the list. A download still running when TrilogyWB closed can't go on, so it is
-    /// shown as interrupted.
+    /// shown as interrupted; a fast one is shown as paused, and goes on where it stopped.
     pub fn load(path: &Path) -> Self {
         let mut items: Vec<Download> = fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         for d in &mut items {
-            if d.state == State::InProgress {
+            if d.state == State::InProgress && d.fast {
+                d.paused = true;
+            } else if d.state == State::InProgress {
                 d.state = State::Failed;
                 d.paused = false;
                 d.error = "Interrupted when TrilogyWB closed".into();
@@ -204,6 +209,7 @@ mod tests {
             paused: false,
             error: String::new(),
             started: 0,
+            fast: false,
         }
     }
 
@@ -230,6 +236,21 @@ mod tests {
         assert_eq!(back.items[1].state, State::Done);
         assert_eq!(back.next_id(), 3);
         assert!(Downloads::load(&dir.join("missing.json")).items.is_empty());
+    }
+
+    #[test]
+    fn fast_downloads_wait_paused_after_a_restart() {
+        let dir = temp("fast");
+        let file = dir.join("downloads.json");
+        let mut list = Downloads::default();
+        let mut d = item(1, State::InProgress);
+        d.fast = true;
+        list.add(d);
+        list.save(&file).unwrap();
+        let back = Downloads::load(&file);
+        assert_eq!(back.items[0].state, State::InProgress);
+        assert!(back.items[0].paused);
+        assert!(back.items[0].error.is_empty());
     }
 
     #[test]

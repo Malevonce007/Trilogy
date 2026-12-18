@@ -192,6 +192,8 @@ function fill(msg) {
   $('bar').checked = settings.show_bookmarks_bar;
   $('restore').checked = settings.restore_tabs;
   $('memory').checked = settings.save_memory;
+  if (!msg.idm) $('dl-with').querySelector('option[value="idm"]')?.remove();
+  $('dl-with').value = settings.download_with === 'idm' && !msg.idm ? 'chrome' : (settings.download_with || 'chrome');
   renderSleep(msg.sleepChoices || []);
   $('ext-on').checked = settings.extensions;
   renderEngine();
@@ -275,6 +277,7 @@ $('sleep-after').addEventListener('change', () => { settings.tab_sleep_minutes =
 $('memory').addEventListener('change', sleepNote);
 $('proxy').addEventListener('input', () => { settings.proxy = $('proxy').value.trim(); markDirty(); });
 $('engine').addEventListener('change', () => { settings.search_engine = $('engine').value; markDirty(); });
+$('dl-with').addEventListener('change', () => { settings.download_with = $('dl-with').value; markDirty(); });
 for (const [id, key] of [['adblock', 'adblock'], ['bar', 'show_bookmarks_bar'], ['restore', 'restore_tabs'], ['memory', 'save_memory'], ['ext-on', 'extensions'], ['safe', 'safe_browsing'], ['live-sug', 'live_suggestions']]) {
   $(id).addEventListener('change', () => { settings[key] = $(id).checked; markDirty(); });
 }

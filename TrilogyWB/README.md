@@ -260,6 +260,18 @@ name gets ` (1)`, ` (2)` and so on, like Chrome. The toolbar button appears afte
 fills a ring while files download; Ctrl+J or the button opens the Downloads page. The list is kept in
 `downloads.json` (not in private or Tor windows). Nothing runs for downloads while nothing downloads.
 
+**Download with** (Settings → Downloads):
+
+- **Chrome**: the browser's own downloader (the default).
+- **Fast**: TrilogyWB fetches the file itself over 8 connections at once (1 MB and up, when the site can
+  send a file in parts), with the page's cookies, through the same secure DNS, relay or proxy as the pages.
+  A connection that finishes early takes half of the biggest part still left. Pause, resume and cancel work
+  as usual, and a file not finished when TrilogyWB closes waits paused and goes on where it stopped.
+  The unfinished file is kept as `name.part` next to a small `name.part.json`. Other downloads, and every
+  download in a private or Tor window, use the browser's own downloader.
+- **IDM**: shown when Internet Download Manager is installed; downloads are handed to IDM, into the same
+  folder and with the same name.
+
 ## Chrome extensions (experimental)
 
 Settings → Chrome extensions can copy extensions from your Chrome. WebView2 supports only part of what

@@ -3,6 +3,7 @@
 
 mod crash;
 mod default_browser;
+mod fast;
 mod net;
 mod omnibox;
 mod tor;
@@ -153,6 +154,12 @@ pub enum UserEvent {
     DownloadProgress { id: u32, received: u64, total: Option<u64> },
     /// A download finished, failed, was cancelled, paused or resumed.
     DownloadState { id: u32, state: downloads::State, paused: bool, error: String, received: u64, path: String },
+    /// The page's cookies for a download that may go fast (Settings > Downloads > Fast).
+    FastAsk { id: u32, url: String, cookie: String, referer: String, agent: String, resume: bool },
+    /// Whether that download can be fetched in parts.
+    FastProbed { id: u32, target: Option<fast::Target>, resume: bool },
+    /// A download was given to Internet Download Manager.
+    SentToIdm,
     /// The search engine's suggestions for typing number `seq`, asked at `url`.
     Suggestions { seq: u32, url: String, list: Vec<String>, ok: bool },
 }
@@ -190,6 +197,8 @@ struct App {
     downloads: Downloads,
     /// The downloads button's state last sent to the toolbar.
     last_downloads: String,
+    /// Fast downloads running now.
+    fast: HashMap<u32, std::sync::Arc<trilogywb::fastdl::Control>>,
     blocker: Rc<RefCell<Blocker>>,
     filter_status: String,
     filters_busy: bool,
@@ -407,6 +416,7 @@ fn run() {
         history: History::load(&paths::history_file()),
         downloads: if keeps_nothing { Downloads::default() } else { Downloads::load(&paths::downloads_file()) },
         last_downloads: String::new(),
+        fast: HashMap::new(),
         blocker: Rc::new(RefCell::new(blocker)),
         filter_status: String::new(),
         filters_busy: false,
@@ -427,6 +437,7 @@ fn run() {
         settings,
     };
     win::set_next_download_id(app.downloads.next_id());
+    win::set_download_mode(&app.settings.download_with);
     if tor_mode {
         tor::start(tor_port, app.proxy.clone());
     }
@@ -1130,6 +1141,13 @@ impl App {
                 }
             }
             UserEvent::DownloadState { id, state, paused, error, received, path } => self.download_state(id, state, paused, error, received, path),
+            UserEvent::FastAsk { id, url, cookie, referer, agent, resume } => self.on_fast_ask(id, url, cookie, referer, agent, resume),
+            UserEvent::FastProbed { id, target, resume } => self.on_fast_probed(id, target, resume),
+            UserEvent::SentToIdm => {
+                if let Some(tab) = self.list.active() {
+                    self.toast(tab, "Sent to IDM");
+                }
+            }
             UserEvent::CacheCleared { tab, ok } => {
                 self.toast(tab, if ok { "Cached files cleared" } else { "Couldn't clear the cache" });
             }
@@ -1451,6 +1469,7 @@ impl App {
                 "tor": self.tor.is_some(),
                 "private": paths::is_private(),
                 "defaultBrowser": self.default_browser_json(),
+                "idm": fast::idm_exe().is_some(),
             }),
             "bookmarks" => json!({"kind": "init", "bookmarks": self.bookmarks.items, "theme": self.theme()}),
             "downloads" => json!({"kind": "init", "downloads": self.downloads.items, "theme": self.theme(), "private": self.private}),
@@ -1542,6 +1561,7 @@ impl App {
                 self.settings = new;
                 let saved = self.settings.save(&paths::settings_file()).is_ok();
                 self.blocker.borrow_mut().set_policy(self.settings.adblock, &self.settings.ads_allowed_on);
+                win::set_download_mode(&self.settings.download_with);
                 self.layout();
                 self.render();
                 if page == "settings" {
@@ -2041,6 +2061,7 @@ impl App {
             paused: false,
             error: String::new(),
             started,
+            fast: false,
         });
         if let Some(tab) = self.list.active() {
             self.toast(tab, &format!("Downloading {name}"));
@@ -2049,6 +2070,9 @@ impl App {
     }
 
     fn download_state(&mut self, id: u32, state: downloads::State, paused: bool, error: String, received: u64, path: String) {
+        if state != downloads::State::InProgress || paused {
+            self.fast.remove(&id);
+        }
         let Some(d) = self.downloads.get_mut(id) else { return };
         let finished_now = d.state == downloads::State::InProgress && state == downloads::State::Done;
         d.state = state;
@@ -2072,6 +2096,9 @@ impl App {
     }
 
     fn download_action(&mut self, tab: u32, id: u32, action: &str) {
+        if self.fast_action(tab, id, action) {
+            return;
+        }
         let Some(d) = self.downloads.get(id).cloned() else { return };
         match action {
             "open" => {

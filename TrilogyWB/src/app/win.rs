@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Duration, Instant};
 
 use tao::event_loop::EventLoopProxy;
@@ -238,7 +239,7 @@ pub fn setup_tab(
             );
         }
     }
-    watch_downloads(&webview, proxy.clone());
+    watch_downloads(&webview, proxy.clone(), !private);
     hook_shortcuts(view, proxy)
 }
 
@@ -289,14 +290,43 @@ fn interrupt_text(reason: COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON) -> &'static st
     }
 }
 
+/// How downloads are made (Settings > Downloads): 0 the browser's own downloader, 1 fast, 2 IDM.
+static DOWNLOAD_MODE: AtomicU8 = AtomicU8::new(0);
+
+pub fn set_download_mode(mode: &str) {
+    DOWNLOAD_MODE.store(
+        match mode {
+            "fast" => 1,
+            "idm" => 2,
+            _ => 0,
+        },
+        Ordering::Relaxed,
+    );
+}
+
+/// A download held back while TrilogyWB finds out whether it can fetch it faster itself.
+struct Pending {
+    args: ICoreWebView2DownloadStartingEventArgs,
+    op: ICoreWebView2DownloadOperation,
+    deferral: ICoreWebView2Deferral,
+    path: String,
+    url: String,
+    total: Option<u64>,
+}
+
+thread_local! {
+    static PENDING: RefCell<HashMap<u32, Pending>> = RefCell::new(HashMap::new());
+}
+
 /// Downloads go to TrilogyWB's own list and toolbar button instead of WebView2's download
-/// bubble, into the folder Chrome uses. Progress is passed on at most a few times a second.
-fn watch_downloads(webview: &ICoreWebView2, proxy: EventLoopProxy<UserEvent>) {
+/// bubble, into the folder Chrome uses. In a normal window they can instead be fetched over
+/// several connections, or given to Internet Download Manager.
+fn watch_downloads(webview: &ICoreWebView2, proxy: EventLoopProxy<UserEvent>, plain: bool) {
     let Ok(w4) = webview.cast::<ICoreWebView2_4>() else { return };
     let mut token = 0i64;
     unsafe {
         let _ = w4.add_DownloadStarting(
-            &DownloadStartingEventHandler::create(Box::new(move |_, args| {
+            &DownloadStartingEventHandler::create(Box::new(move |sender, args| {
                 let Some(args) = args else { return Ok(()) };
                 let op = args.DownloadOperation()?;
                 args.SetHandled(true)?;
@@ -313,67 +343,161 @@ fn watch_downloads(webview: &ICoreWebView2, proxy: EventLoopProxy<UserEvent>) {
                 let url = pwstr(|p| op.Uri(p));
                 let mut total = 0i64;
                 let _ = op.TotalBytesToReceive(&mut total);
+                let total = (total > 0).then_some(total as u64);
+                let web = url.starts_with("https://") || url.starts_with("http://");
+                let mode = if plain && web { DOWNLOAD_MODE.load(Ordering::Relaxed) } else { 0 };
+
+                if mode == 2
+                    && let Some(exe) = super::fast::idm_exe()
+                    && super::fast::send_to_idm(&exe, &url, &path)
+                {
+                    args.SetCancel(true)?;
+                    let _ = proxy.send_event(UserEvent::SentToIdm);
+                    return Ok(());
+                }
+
                 let id = NEXT_DOWNLOAD.with(|n| {
                     let id = n.get();
                     n.set(id + 1);
                     id
                 });
-                let total = (total > 0).then_some(total as u64);
-                let _ = proxy.send_event(UserEvent::DownloadStarted { id, path, url, total });
-
-                let (px, last) = (proxy.clone(), Cell::new(Instant::now()));
-                let mut t = 0i64;
-                op.add_BytesReceivedChanged(
-                    &BytesReceivedChangedEventHandler::create(Box::new(move |op, _| {
-                        let Some(op) = op else { return Ok(()) };
-                        if last.get().elapsed() < Duration::from_millis(500) {
-                            return Ok(());
-                        }
-                        last.set(Instant::now());
-                        let (mut got, mut total) = (0i64, 0i64);
-                        op.BytesReceived(&mut got)?;
-                        let _ = op.TotalBytesToReceive(&mut total);
-                        let total = (total > 0).then_some(total as u64);
-                        let _ = px.send_event(UserEvent::DownloadProgress { id, received: got.max(0) as u64, total });
-                        Ok(())
-                    })),
-                    &mut t,
-                )?;
-                let px = proxy.clone();
-                op.add_StateChanged(
-                    &StateChangedEventHandler::create(Box::new(move |op, _| {
-                        let Some(op) = op else { return Ok(()) };
-                        let mut state = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
-                        op.State(&mut state)?;
-                        let mut got = 0i64;
-                        let _ = op.BytesReceived(&mut got);
-                        let path = pwstr(|p| op.ResultFilePath(p));
-                        let (state, paused, error) = match state {
-                            COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED => (DownloadState::Done, false, ""),
-                            COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED => {
-                                let mut reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
-                                let _ = op.InterruptReason(&mut reason);
-                                match reason {
-                                    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED => (DownloadState::InProgress, true, ""),
-                                    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED => (DownloadState::Cancelled, false, ""),
-                                    r => (DownloadState::Failed, false, interrupt_text(r)),
-                                }
-                            }
-                            _ => (DownloadState::InProgress, false, ""),
-                        };
-                        if matches!(state, DownloadState::Done | DownloadState::Cancelled) {
-                            DOWNLOADS.with(|d| d.borrow_mut().remove(&id));
-                        }
-                        let _ = px.send_event(UserEvent::DownloadState { id, state, paused, error: error.into(), received: got.max(0) as u64, path });
-                        Ok(())
-                    })),
-                    &mut t,
-                )?;
-                DOWNLOADS.with(|d| d.borrow_mut().insert(id, op));
-                Ok(())
+                if mode == 1
+                    && total.is_none_or(|t| t >= trilogywb::fastdl::MIN_SIZE)
+                    && let Some(sender) = sender
+                    && let Ok(deferral) = args.GetDeferral()
+                {
+                    let referer = pwstr(|p| sender.Source(p));
+                    let agent = user_agent(&sender);
+                    PENDING.with(|p| p.borrow_mut().insert(id, Pending { args: args.clone(), op: op.clone(), deferral, path: path.clone(), url: url.clone(), total }));
+                    let px = proxy.clone();
+                    let u = url.clone();
+                    let asked = get_cookies(&sender, &url, move |cookie| {
+                        let _ = px.send_event(UserEvent::FastAsk { id, url: u, cookie, referer, agent, resume: false });
+                    });
+                    if asked {
+                        return Ok(());
+                    }
+                    if let Some(p) = PENDING.with(|p| p.borrow_mut().remove(&id)) {
+                        adopt(id, op, path, url, total, &proxy)?;
+                        let _ = p.deferral.Complete();
+                    }
+                    return Ok(());
+                }
+                adopt(id, op, path, url, total, &proxy)
             })),
             &mut token,
         );
+    }
+}
+
+/// Settles a download held back by [`watch_downloads`]: `fast` leaves it to TrilogyWB's own
+/// downloader (and gives back where it goes and its address), otherwise the browser makes it.
+pub fn settle_download(id: u32, fast: bool, proxy: &EventLoopProxy<UserEvent>) -> Option<(String, String)> {
+    let p = PENDING.with(|p| p.borrow_mut().remove(&id))?;
+    unsafe {
+        if fast {
+            let _ = p.args.SetCancel(true);
+            let _ = p.deferral.Complete();
+            return Some((p.path, p.url));
+        }
+        let _ = adopt(id, p.op, p.path, p.url, p.total, proxy);
+        let _ = p.deferral.Complete();
+    }
+    None
+}
+
+/// The cookies the page has for `url`, as a Cookie line, passed to `done` later on this thread.
+/// `false` when they can't be asked for.
+pub fn get_cookies(webview: &ICoreWebView2, url: &str, done: impl FnOnce(String) + 'static) -> bool {
+    let Ok(w2) = webview.cast::<ICoreWebView2_2>() else { return false };
+    unsafe {
+        let Ok(cookies) = w2.CookieManager() else { return false };
+        cookies
+            .GetCookies(
+                &HSTRING::from(url),
+                &GetCookiesCompletedHandler::create(Box::new(move |_, list| {
+                    let mut line = String::new();
+                    if let Some(list) = list {
+                        let mut n = 0u32;
+                        let _ = list.Count(&mut n);
+                        for i in 0..n {
+                            let Ok(c) = list.GetValueAtIndex(i) else { continue };
+                            let (name, value) = (pwstr(|p| c.Name(p)), pwstr(|p| c.Value(p)));
+                            if !line.is_empty() {
+                                line.push_str("; ");
+                            }
+                            line.push_str(&format!("{name}={value}"));
+                        }
+                    }
+                    done(line);
+                    Ok(())
+                })),
+            )
+            .is_ok()
+    }
+}
+
+/// The browser's user agent, so the site sees the same browser.
+pub fn user_agent(webview: &ICoreWebView2) -> String {
+    unsafe {
+        webview.Settings().and_then(|s| s.cast::<ICoreWebView2Settings2>()).map(|s| pwstr(|p| s.UserAgent(p))).unwrap_or_default()
+    }
+}
+
+/// Puts a download the browser makes on the list, and follows it.
+fn adopt(id: u32, op: ICoreWebView2DownloadOperation, path: String, url: String, total: Option<u64>, proxy: &EventLoopProxy<UserEvent>) -> windows::core::Result<()> {
+    unsafe {
+        let _ = proxy.send_event(UserEvent::DownloadStarted { id, path, url, total });
+        let (px, last) = (proxy.clone(), Cell::new(Instant::now()));
+        let mut t = 0i64;
+        op.add_BytesReceivedChanged(
+            &BytesReceivedChangedEventHandler::create(Box::new(move |op, _| {
+                let Some(op) = op else { return Ok(()) };
+                if last.get().elapsed() < Duration::from_millis(500) {
+                    return Ok(());
+                }
+                last.set(Instant::now());
+                let (mut got, mut total) = (0i64, 0i64);
+                op.BytesReceived(&mut got)?;
+                let _ = op.TotalBytesToReceive(&mut total);
+                let total = (total > 0).then_some(total as u64);
+                let _ = px.send_event(UserEvent::DownloadProgress { id, received: got.max(0) as u64, total });
+                Ok(())
+            })),
+            &mut t,
+        )?;
+        let px = proxy.clone();
+        op.add_StateChanged(
+            &StateChangedEventHandler::create(Box::new(move |op, _| {
+                let Some(op) = op else { return Ok(()) };
+                let mut state = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
+                op.State(&mut state)?;
+                let mut got = 0i64;
+                let _ = op.BytesReceived(&mut got);
+                let path = pwstr(|p| op.ResultFilePath(p));
+                let (state, paused, error) = match state {
+                    COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED => (DownloadState::Done, false, ""),
+                    COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED => {
+                        let mut reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
+                        let _ = op.InterruptReason(&mut reason);
+                        match reason {
+                            COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED => (DownloadState::InProgress, true, ""),
+                            COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED => (DownloadState::Cancelled, false, ""),
+                            r => (DownloadState::Failed, false, interrupt_text(r)),
+                        }
+                    }
+                    _ => (DownloadState::InProgress, false, ""),
+                };
+                if matches!(state, DownloadState::Done | DownloadState::Cancelled) {
+                    DOWNLOADS.with(|d| d.borrow_mut().remove(&id));
+                }
+                let _ = px.send_event(UserEvent::DownloadState { id, state, paused, error: error.into(), received: got.max(0) as u64, path });
+                Ok(())
+            })),
+            &mut t,
+        )?;
+        DOWNLOADS.with(|d| d.borrow_mut().insert(id, op));
+        Ok(())
     }
 }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.12
+- Settings → Downloads → **Download with**: Chrome (as before), **Fast** or **IDM**.
+  Fast fetches a file over 8 connections at once, splits the remaining part again when a connection
+  finishes early, and goes on where it stopped after a pause, a lost connection or a restart of TrilogyWB.
+  It uses the page's cookies and the same secure DNS, relay or proxy as the pages. Small files, sites that
+  can't send a file in parts, private and Tor windows still use the browser's own downloader.
+  IDM (shown only when Internet Download Manager is installed) hands the download to IDM, into the same folder
+
 ## 1.0.11
 - Less memory in the background: when the window is minimized, every page that isn't playing sound is
   frozen at once (the tab in view too), the suggestions box is closed, and TrilogyWB's own memory is paged
